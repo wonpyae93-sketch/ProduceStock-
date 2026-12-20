@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreshStock · Fruits, Veggies & Dry Goods</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+        body {
+            background: linear-gradient(180deg, #eefbf7 0%, #f7fbfa 220px, #f8fafc 460px);
+            background-attachment: fixed;
+            min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; color: #1e293b;
+        }
+
+        /* LOGIN */
+        .login-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(145deg, #0f172a 0%, #0f766e 100%); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 1rem; }
+        .login-card { background: white; padding: 2.5rem 2rem; border-radius: 32px; width: 100%; max-width: 420px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); text-align: center; }
+        .login-card h2 { color: #1e293b; margin-bottom: .5rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: .5rem; }
+        .login-card h2 i { color: #14b8a6; }
+        .login-card p { color: #64748b; margin-bottom: 2rem; font-size: .95rem; }
+        .input-group { margin-bottom: 1.25rem; text-align: left; }
+        .input-group label { display: block; font-size: .85rem; font-weight: 500; color: #334155; margin-bottom: .3rem; }
+        .input-group input { width: 100%; padding: .8rem 1rem; border: 1.5px solid #e2e8f0; border-radius: 16px; font-size: 1rem; }
+        .input-group input:focus { outline: none; border-color: #0f766e; }
+        .login-btn { background: #0f766e; color: white; border: none; width: 100%; padding: .9rem; border-radius: 40px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: .5rem; display: flex; align-items: center; justify-content: center; gap: .5rem; }
+        .login-btn:hover { background: #115e59; }
+        .login-btn:disabled { opacity: .7; cursor: wait; }
+        .login-hint { margin-top: 1.5rem; font-size: .8rem; color: #94a3b8; background: #f1f5f9; padding: .6rem; border-radius: 20px; }
+        .error-msg { color: #b91c1c; font-size: .82rem; margin-top: .8rem; min-height: 1.2em; word-break: break-word; }
+        .login-version { margin-top: 1rem; font-size: .72rem; color: #94a3b8; }
+
+        /* MAIN */
+        .main-app { display: none; flex-direction: column; width: 100%; min-height: 100vh; overflow-x: hidden; }
+        .app-header { background: #1e293b; padding: .75rem 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .8rem; border-bottom: 1px solid #334155; }
+        .logo-area { display: flex; align-items: center; gap: .55rem; }
+        .logo-area i { font-size: 1.35rem; color: #14b8a6; background: #134e4a; padding: .45rem; border-radius: 12px; }
+        .logo-area h1 { font-size: 1.25rem; font-weight: 600; color: #f8fafc; }
+        .app-version { background: #334155; color: #5eead4; font-size: .64rem; font-weight: 700; padding: .18rem .5rem; border-radius: 20px; letter-spacing: .3px; margin-left: .2rem; }
+        .user-info { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+        .user-badge { display: flex; align-items: center; gap: .4rem; background: #334155; padding: .35rem .9rem .35rem .7rem; border-radius: 40px; color: #5eead4; font-weight: 500; font-size: .82rem; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .header-btn { border: 1px solid #14b8a6; padding: .35rem .8rem; border-radius: 40px; cursor: pointer; font-size: .78rem; font-weight: 600; display: flex; align-items: center; gap: .35rem; background: #0f766e; color: #f0fdfa; }
+        .header-btn:hover { background: #115e59; }
+        .logout-btn { background: transparent; border: 1px solid #475569; padding: .35rem .9rem; border-radius: 40px; color: #cbd5e1; cursor: pointer; font-size: .8rem; display: flex; align-items: center; gap: .35rem; }
+        .logout-btn:hover { background: #7f1d1d; border-color: #b91c1c; color: #fecaca; }
+
+        .content-wrap { max-width: 1280px; width: 100%; margin: 0 auto; padding: 0 1.1rem 2rem; flex: 1; }
+
+        /* MERGED STATUS STRIP */
+        .status-strip { margin-top: .8rem; background: #fff; border: 1px solid #e2ecf0; border-radius: 14px; padding: .5rem .85rem; display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; font-size: .78rem; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
+        .ss-item { display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .65rem; border-radius: 30px; font-weight: 600; cursor: pointer; white-space: nowrap; border: 1px solid transparent; }
+        .ss-item.check.state-none { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+        .ss-item.check.state-progress { background: #fff7ed; color: #b45309; border-color: #fdba74; }
+        .ss-item.check.state-finished { background: #f0fdf4; color: #15803d; border-color: #86efac; }
+        .ss-item.alerts { background: #fff7ed; color: #b45309; border-color: #fdba74; }
+        .ss-item.urgent { background: #fee2e2; color: #7f1d1d; border-color: #ef4444; }
+        .ss-item .ss-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+        .ss-item.check.state-progress .ss-dot { animation: livePulseOrange 1.6s infinite; }
+        .ss-item.hidden { display: none; }
+        @keyframes livePulseOrange { 0% { box-shadow: 0 0 0 0 rgba(234,88,12,.5); } 70% { box-shadow: 0 0 0 8px rgba(234,88,12,0); } 100% { box-shadow: 0 0 0 0 rgba(234,88,12,0); } }
+        .ss-spacer { flex: 1; }
+        .ss-btn { border: none; color: #fff; padding: .35rem .85rem; border-radius: 30px; font-size: .74rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+        .ss-btn.start { background: #0f766e; }
+        .ss-btn.finish { background: #ea580c; }
+        .ss-btn.restart { background: #16a34a; }
+
+        /* ALERT PANEL (expandable) */
+        .alert-panel { margin-top: .55rem; background: #fff; border: 1px solid #fed7aa; border-left: 4px solid #ea580c; border-radius: 12px; padding: .55rem .75rem; display: none; flex-wrap: wrap; gap: .4rem; }
+        .alert-panel.open { display: flex; }
+        .a-chip { background: #fff; border: 1px solid #fed7aa; border-radius: 20px; padding: .22rem .6rem; font-size: .7rem; font-weight: 600; color: #b45309; cursor: pointer; display: inline-flex; gap: .3rem; align-items: center; }
+        .a-chip.high { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+
+        /* TABS */
+        .page-tabs { display: flex; background: transparent; margin-top: .8rem; gap: .15rem; border-bottom: 1px solid #e2ecf0; overflow-x: auto; white-space: nowrap; }
+        .tab-btn { background: transparent; border: none; padding: .75rem 1rem; font-size: .86rem; font-weight: 500; color: #64748b; border-radius: 10px 10px 0 0; cursor: pointer; display: flex; align-items: center; gap: .4rem; border-bottom: 3px solid transparent; }
+        .tab-btn.active { color: #0f766e; border-bottom: 3px solid #0f766e; background: #f0fdfa; }
+        .tab-btn.urgent-tab { color: #b91c1c; font-weight: 700; }
+        .tab-btn.urgent-tab:hover { background: #fef2f2; }
+        .tab-btn.urgent-tab.active { color: white; background: #b91c1c; border-bottom-color: #7f1d1d; }
+        .tab-btn.urgent-tab .urgent-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; display: inline-block; box-shadow: 0 0 0 0 rgba(239,68,68,.6); animation: urgentPulse 1.4s infinite; }
+        .tab-btn.urgent-tab.active .urgent-dot { background: #fecaca; }
+        @keyframes urgentPulse { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,.6); } 70% { box-shadow: 0 0 0 7px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+        .tab-btn.urgent-tab .urgent-count { background: #b91c1c; color: white; border-radius: 20px; padding: .05rem .4rem; font-size: .64rem; font-weight: 700; }
+        .tab-btn.urgent-tab.active .urgent-count { background: #7f1d1d; color: white; }
+        .tab-btn.markdown-tab { color: #b45309; font-weight: 600; }
+        .tab-btn.markdown-tab:hover { background: #fffbeb; }
+        .tab-btn.markdown-tab.active { color: white; background: #b45309; border-bottom-color: #92400e; }
+
+        .page { display: none; padding-top: 1rem; }
+        .page.active-page { display: block; }
+
+        /* DASHBOARD */
+        .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; margin-bottom: 1.4rem; }
+        .stat-card { background: white; border-radius: 16px; padding: .95rem 1.05rem; border: 1px solid #e7eef2; box-shadow: 0 4px 12px -6px rgba(15,23,42,.06); display: flex; align-items: center; gap: .7rem; cursor: pointer; transition: transform .15s, border-color .15s; }
+        .stat-card:hover { transform: translateY(-2px); border-color: #0f766e; }
+        .stat-icon { width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+        .stat-icon.green { background: #ccfbf1; color: #0f766e; }
+        .stat-icon.blue  { background: #e0f2fe; color: #075985; }
+        .stat-icon.amber { background: #fff0e0; color: #b45309; }
+        .stat-icon.red   { background: #fee2e2; color: #b91c1c; }
+        .stat-icon.darkred { background: #fecaca; color: #7f1d1d; }
+        .stat-icon.urgent { background: #fee2e2; color: #b91c1c; animation: urgentPulse 1.8s infinite; }
+        .stat-num { font-size: 1.3rem; font-weight: 700; color: #1e293b; line-height: 1.1; }
+        .stat-label { font-size: .72rem; color: #64748b; font-weight: 500; }
+
+        .dash-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+        .dash-card { background: white; border-radius: 18px; padding: 1.2rem; border: 1px solid #e7eef2; box-shadow: 0 4px 14px -8px rgba(15,23,42,.06); }
+        .dash-card h3 { font-size: .9rem; color: #1e293b; margin-bottom: .9rem; display: flex; align-items: center; gap: .45rem; }
+        .bar-row { margin-bottom: .75rem; cursor: pointer; padding: .2rem .3rem; border-radius: 8px; }
+        .bar-row:hover { background: #f0fdfa; }
+        .bar-top { display: flex; justify-content: space-between; font-size: .78rem; color: #475569; margin-bottom: .22rem; }
+        .bar-track { height: 8px; background: #f1f5f9; border-radius: 20px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 20px; background: #0f766e; }
+        .bar-fill.blue { background: #0284c7; }
+        .bar-fill.amber { background: #d97706; }
+        .bar-fill.red { background: #dc2626; }
+        .bar-fill.purple { background: #4f46e5; }
+
+        .recent-list { display: flex; flex-direction: column; gap: .5rem; }
+        .recent-item { display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: .5rem .75rem; border-radius: 10px; font-size: .8rem; border: 1px solid #eef2f6; cursor: pointer; }
+        .recent-item strong { color: #1e293b; }
+        .recent-item small { color: #64748b; font-size: .7rem; }
+
+        /* RESULTS PAGE */
+        .results-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem; }
+        .results-header h2 { font-size: 1.15rem; color: #1e293b; }
+        .results-header p { font-size: .78rem; color: #64748b; margin-top: .12rem; }
+        .results-back-btn { background: #fff; border: 1px solid #cbd5e1; padding: .55rem 1rem; border-radius: 40px; font-size: .8rem; font-weight: 600; color: #334155; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; }
+        .results-back-btn:hover { background: #f1f5f9; }
+
+        /* URGENT PAGE BANNER */
+        .urgent-page-banner {
+            background: linear-gradient(135deg, #fff1f1 0%, #fee2e2 100%);
+            border: 1px solid #fca5a5; border-left: 5px solid #b91c1c;
+            border-radius: 14px; padding: .85rem 1rem; margin-bottom: 1.1rem;
+            display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+        }
+        .urgent-page-banner i.big-icon { font-size: 1.5rem; color: #b91c1c; }
+        .urgent-page-banner .urgent-text { flex: 1; color: #7f1d1d; }
+        .urgent-page-banner .urgent-text strong { font-size: .95rem; display: block; }
+        .urgent-page-banner .urgent-text small { font-size: .76rem; display: block; margin-top: .1rem; }
+        .urgent-page-banner .urgent-count-big { background: #b91c1c; color: white; border-radius: 40px; padding: .3rem .9rem; font-size: 1rem; font-weight: 700; }
+
+        /* TOOLBAR */
+        .search-section { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; align-items: center; }
+        .search-wrapper { flex: 1; min-width: 200px; position: relative; }
+        .search-wrapper i.fa-search { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: .85rem; }
+        .search-wrapper input { width: 100%; padding: .65rem 4.2rem .65rem 2.3rem; border: 1.5px solid #e2e8f0; border-radius: 30px; font-size: .88rem; background: #fff; }
+        .search-wrapper input:focus { outline: none; border-color: #0f766e; }
+        .search-clear-btn { position: absolute; right: 2.3rem; top: 50%; transform: translateY(-50%); background: #e2e8f0; color: #475569; border: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; display: none; align-items: center; justify-content: center; font-size: .65rem; }
+        .search-clear-btn.show { display: flex; }
+        .search-clear-btn:hover { background: #cbd5e1; color: #1e293b; }
+        .search-scan-btn { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); background: #0f766e; color: white; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: .78rem; }
+        .filter-open-btn { border: 1.5px solid #e2e8f0; background: #fff; padding: .6rem .95rem; border-radius: 30px; font-size: .82rem; font-weight: 600; color: #334155; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+        .filter-open-btn:hover { background: #f1f5f9; }
+        .filter-open-btn .badge { background: #0f766e; color: white; font-size: .6rem; padding: .05rem .38rem; border-radius: 20px; display: none; }
+        .filter-open-btn.has-filter .badge { display: inline-block; }
+        .add-btn { background: #0f766e; color: white; border: none; padding: .62rem 1.05rem; border-radius: 30px; font-size: .84rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
+        .add-btn:hover { background: #115e59; }
+
+        /* COMPACT TABLE */
+        .table-wrapper { background: white; border-radius: 18px; box-shadow: 0 4px 16px -8px rgba(15,23,42,.06); border: 1px solid #e7eef2; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+        th { text-align: left; padding: .85rem .8rem; background: #f8fafc; font-weight: 600; color: #64748b; font-size: .66rem; text-transform: uppercase; letter-spacing: .45px; border-bottom: 1px solid #e7eef2; white-space: nowrap; }
+        td { padding: .8rem; border-bottom: 1px solid #eef2f6; color: #1e293b; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: #f8fdfc; }
+
+        tbody tr td:first-child { box-shadow: inset 3px 0 0 transparent; }
+        tr.cond-danger td:first-child, tr.urgent-row td:first-child { box-shadow: inset 3px 0 0 #b91c1c; }
+        tr.cond-warn td:first-child { box-shadow: inset 3px 0 0 #d97706; }
+        tr.urgent-row td { background: #fffafa; }
+        tr.cond-warn td { background: #fffdf7; }
+
+        .item-cell { display: flex; align-items: center; gap: .6rem; cursor: pointer; }
+        .barcode-wrap { background: #fff; padding: 2px 5px; border-radius: 7px; border: 1px solid #e2e8f0; flex-shrink: 0; cursor: pointer; }
+        .barcode-wrap svg { height: 32px; width: auto; display: block; }
+        .item-text { min-width: 0; }
+        .item-name { font-weight: 700; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+        .item-meta { font-size: .68rem; color: #64748b; display: flex; align-items: center; gap: .35rem; margin-top: .1rem; white-space: nowrap; flex-wrap: wrap; }
+        .sku-text { font-family: ui-monospace, monospace; font-weight: 600; color: #475569; }
+        .plu-badge { background: #f0fdfa; color: #115e59; border: 1px solid #99f6e4; padding: .05rem .38rem; border-radius: 20px; font-size: .62rem; font-weight: 700; }
+        .sku-amt-btn { background: #f5f3ff; border: 1px solid #c4b5fd; color: #6d28d9; padding: .12rem .5rem; border-radius: 20px; font-size: .62rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: .25rem; margin-top: .25rem; }
+        .sku-amt-btn:hover { background: #ede9fe; }
+
+        .stock-cell { display: flex; flex-direction: column; gap: .25rem; align-items: flex-start; }
+        .qty-line { font-weight: 700; font-size: .9rem; white-space: nowrap; }
+        .qty-line small { font-weight: 500; color: #64748b; font-size: .68rem; }
+        .stock-status { display: inline-flex; align-items: center; gap: .3rem; padding: .16rem .55rem; border-radius: 20px; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .2px; }
+        .status-ok { background: #e8f7e8; color: #0b5e0b; }
+        .status-low { background: #fff3e0; color: #b45309; }
+        .status-high { background: #fee2e2; color: #b91c1c; }
+        .status-out { background: #fecaca; color: #7f1d1d; }
+
+        .cond-cell { display: flex; flex-direction: column; gap: .2rem; max-width: 170px; }
+        .condition-badge { padding: .2rem .55rem; border-radius: 20px; font-size: .66rem; font-weight: 600; display: inline-flex; align-items: center; gap: .3rem; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cond-good { background: #e8f7e8; color: #0b5e0b; }
+        .cond-danger { background: #fee2e2; color: #b91c1c; }
+        .cond-warn { background: #fff3e0; color: #b45309; }
+        .cond-info { background: #e0f2fe; color: #075985; }
+        .cond-neutral { background: #f1f5f9; color: #334155; }
+        .cond-urgent { background: #b91c1c; color: white; }
+        .remark-text { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #94a3b8; font-size: .68rem; }
+        .updated-text { font-size: .7rem; color: #94a3b8; white-space: nowrap; }
+        .page-tag { display: inline-block; font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; background: #e0e7ff; color: #3730a3; padding: .08rem .38rem; border-radius: 6px; }
+        .page-tag.markdown { background: #fef3c7; color: #92400e; }
+        .unit-badge { background: #eef2ff; padding: .1rem .45rem; border-radius: 20px; font-size: .64rem; font-weight: 600; color: #1e40af; }
+
+        .act-cell { display: flex; gap: .3rem; align-items: center; justify-content: flex-end; }
+        .action-btn { background: #fff; border: 1px solid #cbd5e1; padding: .35rem .7rem; border-radius: 20px; font-size: .7rem; font-weight: 600; color: #334155; cursor: pointer; display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+        .action-btn:hover { background: #f0fdfa; border-color: #0f766e; color: #0f766e; }
+        .action-btn.more-btn { width: 30px; height: 30px; padding: 0; justify-content: center; border-radius: 50%; }
+        .action-btn.more-btn:hover { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+
+        /* MODALS */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,.6); display: none; justify-content: center; align-items: center; z-index: 3000; padding: 1rem; }
+        .modal-overlay.open { display: flex; }
+        .modal-box { background: white; border-radius: 24px; padding: 1.7rem; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.3rem; }
+        .modal-header h3 { font-size: 1.08rem; color: #1e293b; display: flex; align-items: center; gap: .45rem; }
+        .modal-close { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; color: #64748b; }
+        .modal-field { margin-bottom: 1rem; }
+        .modal-field label { display: block; font-size: .78rem; font-weight: 600; color: #475569; margin-bottom: .3rem; }
+        .modal-field input, .modal-field select, .modal-field textarea { width: 100%; padding: .68rem .9rem; border: 1.5px solid #e2e8f0; border-radius: 12px; font-size: .9rem; background: white; }
+        .field-row { display: flex; gap: .75rem; }
+        .field-row .modal-field { flex: 1; }
+        .modal-actions { display: flex; gap: .7rem; margin-top: 1.4rem; }
+        .btn-cancel { flex: 1; background: #f1f5f9; border: none; padding: .75rem; border-radius: 40px; font-weight: 600; color: #475569; cursor: pointer; }
+        .btn-save { flex: 1; background: #0f766e; border: none; padding: .75rem; border-radius: 40px; font-weight: 600; color: white; cursor: pointer; }
+        .btn-delete-confirm { flex: 1; background: #b91c1c; border: none; padding: .75rem; border-radius: 40px; font-weight: 600; color: white; cursor: pointer; }
+        .modal-msg { display: none; background: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; padding: .6rem .85rem; border-radius: 12px; font-size: .8rem; margin-bottom: .9rem; }
+        .modal-msg.show { display: block; }
+        .barcode-preview-box { display: none; margin-top: .55rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: .55rem .85rem; text-align: center; }
+        .barcode-preview-box.show { display: block; }
+        .new-category-box { display: none; margin-top: .45rem; }
+        .new-category-box.show { display: block; }
+        .big-barcode-box { background: white; padding: 1rem; border-radius: 16px; display: flex; justify-content: center; align-items: center; min-height: 150px; border: 1px solid #e2e8f0; }
+        .sku-input-row { display: flex; gap: .45rem; }
+        .sku-input-row input { flex: 1; }
+        .scan-btn { background: #134e4a; color: white; border: none; border-radius: 12px; padding: 0 .85rem; cursor: pointer; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+        .minmax-row-hidden { display: none !important; }
+
+        /* SCANNER */
+        .scan-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.85); display: none; justify-content: center; align-items: center; z-index: 6000; padding: 1rem; }
+        .scan-modal-overlay.open { display: flex; }
+        .scan-modal-box { background: white; border-radius: 24px; padding: 1.2rem; width: 100%; max-width: 440px; text-align: center; }
+        .scan-topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: .7rem; }
+        .scan-topbar h3 { font-size: 1rem; color: #1e293b; display: flex; align-items: center; gap: .4rem; }
+        .scan-torch-btn { background: #1e293b; color: #fde047; border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: .9rem; }
+        .scan-torch-btn.on { background: #fde047; color: #1e293b; }
+        .scan-torch-btn:disabled { opacity: .35; cursor: not-allowed; }
+        #barcodeReader { width: 100%; border-radius: 16px; overflow: hidden; background: #000; min-height: 250px; }
+        .scan-status { margin-top: .65rem; font-size: .8rem; color: #64748b; min-height: 1.2em; font-weight: 500; }
+        .scan-status.ok { color: #0f766e; }
+        .scan-status.err { color: #b91c1c; }
+        .scan-actions { display: flex; gap: .6rem; margin-top: .85rem; justify-content: center; }
+        .scan-close-btn { background: #b91c1c; color: white; border: none; padding: .55rem 1.3rem; border-radius: 40px; font-weight: 600; cursor: pointer; }
+
+        /* FILTER SHEET */
+        .sheet-bg { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; z-index: 3500; align-items: flex-end; justify-content: center; padding: 0; }
+        .sheet-bg.open { display: flex; }
+        .sheet { background: #fff; width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 1.2rem 1.2rem 1.4rem; max-height: 85vh; overflow-y: auto; }
+        .sheet h4 { font-size: 1rem; margin-bottom: .8rem; display: flex; justify-content: space-between; align-items: center; }
+        .sheet h4 button { border: none; background: #f1f5f9; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; color: #64748b; }
+        .sheet label { display: block; font-size: .72rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: .4px; margin: .8rem 0 .4rem; }
+        .pill-row { display: flex; gap: .4rem; flex-wrap: wrap; }
+        .pill-btn { border: 1.5px solid #e2e8f0; background: #fff; padding: .4rem .8rem; border-radius: 20px; font-size: .78rem; font-weight: 600; color: #475569; cursor: pointer; }
+        .pill-btn.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+        .sheet-apply { width: 100%; margin-top: 1.1rem; background: #0f766e; color: #fff; border: none; padding: .78rem; border-radius: 30px; font-weight: 700; cursor: pointer; }
+        .sheet-clear { width: 100%; margin-top: .5rem; background: #f1f5f9; color: #475569; border: none; padding: .7rem; border-radius: 30px; font-weight: 600; cursor: pointer; }
+
+        /* POPOVER MENU */
+        .popover-menu { position: fixed; z-index: 3800; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 12px 30px rgba(15,23,42,.18); padding: .3rem; min-width: 190px; display: none; }
+        .popover-menu.open { display: block; }
+        .popover-menu button { width: 100%; background: transparent; border: none; text-align: left; padding: .55rem .7rem; border-radius: 10px; font-size: .78rem; font-weight: 500; color: #334155; cursor: pointer; display: flex; align-items: center; gap: .5rem; }
+        .popover-menu button:hover { background: #f1f5f9; }
+        .popover-menu button.danger { color: #b91c1c; }
+        .popover-menu button.danger:hover { background: #fef2f2; }
+        .popover-menu .sep { height: 1px; background: #eef2f6; margin: .22rem 0; }
+
+        /* GUIDE */
+        .guide-box { max-width: 780px; width: 100%; padding: 1.6rem 1.8rem; }
+        .guide-body { max-height: 74vh; overflow-y: auto; padding-right: .5rem; font-size: .85rem; color: #334155; line-height: 1.55; }
+        .guide-body h3 { color: #0f766e; margin: .85rem 0 .45rem; border-bottom: 1px solid #e2e8f0; padding-bottom: .3rem; }
+        .guide-body ul, .guide-body ol { margin: 0 0 .9rem 1.25rem; }
+        .guide-body li { margin-bottom: .22rem; }
+        .guide-body code { background: #f1f5f9; padding: .08rem .32rem; border-radius: 5px; font-size: .8rem; }
+        .guide-version-entry { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0f766e; border-radius: 12px; padding: .75rem .9rem; margin-bottom: .8rem; }
+        .guide-version-entry .ver-head { font-weight: 700; color: #0f766e; font-size: .88rem; margin-bottom: .3rem; display: flex; align-items: center; gap: .4rem; }
+        .guide-version-entry p { margin: 0; font-size: .82rem; color: #475569; }
+
+        /* MOBILE CARD VIEW */
+        .mobile-card-list { display: none; }
+        .item-card { background: white; border-radius: 16px; padding: .9rem .95rem .85rem 1.05rem; border: 1px solid #e7eef2; position: relative; overflow: hidden; box-shadow: 0 2px 8px -4px rgba(15,23,42,.06); }
+        .item-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #0f766e; }
+        .item-card.low::before { background: #d97706; }
+        .item-card.high::before { background: #dc2626; }
+        .item-card.out::before { background: #7f1d1d; }
+        .item-card.urgent::before { background: #b91c1c; width: 6px; }
+        .item-card.markdown-card::before { background: #b45309; }
+        .item-card.cond-danger-card { background: #fff7f7; }
+        .item-card.cond-warn-card { background: #fffdf5; }
+        .item-card.urgent-card { background: #fffafa; }
+        .item-card.markdown-bg { background: #fffbeb; }
+
+        .card-row1 { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; }
+        .card-name { font-weight: 700; font-size: .96rem; color: #1e293b; line-height: 1.25; }
+        .card-sub { font-size: .72rem; color: #64748b; margin-top: .12rem; }
+        .card-sku-line { display: flex; align-items: center; gap: .4rem; margin-top: .3rem; font-family: ui-monospace, monospace; font-size: .74rem; color: #475569; font-weight: 600; }
+        .card-sku-line .barcode-mini { height: 13px; width: 40px; background: repeating-linear-gradient(90deg, #334155 0 1.5px, transparent 1.5px 3px); border-radius: 2px; }
+        .card-qty-row { display: flex; justify-content: space-between; align-items: center; margin-top: .6rem; gap: .5rem; flex-wrap: wrap; }
+        .card-qty { font-size: .98rem; font-weight: 700; }
+        .card-qty small { font-size: .74rem; font-weight: 500; color: #64748b; }
+        .card-actions { display: flex; gap: .35rem; margin-top: .7rem; padding-top: .65rem; border-top: 1px dashed #e2e8f0; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+        .card-barcode-btn { background: #0f766e; color: white; border: none; border-radius: 20px; padding: .35rem .65rem; font-size: .68rem; font-weight: 600; display: inline-flex; align-items: center; gap: .28rem; cursor: pointer; }
+        .card-barcode-btn.amt { background: #7c3aed; }
+
+        .toast-message { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: #0f766e; color: white; padding: .65rem 1.3rem; border-radius: 40px; font-size: .82rem; z-index: 4000; display: flex; align-items: center; gap: .45rem; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+        .toast-message.show { opacity: 1; }
+        .toast-message.warn { background: #b45309; }
+        .toast-message.danger { background: #b91c1c; }
+
+        /* MOBILE */
+        @media (max-width: 860px) {
+            html, body { overflow-x: hidden; width: 100%; max-width: 100vw; }
+            .main-app { overflow-x: hidden; }
+            .app-header { flex-direction: column; align-items: flex-start; padding: .7rem .9rem; }
+            .user-info { width: 100%; justify-content: flex-start; }
+            .content-wrap { padding: 0 .75rem 1.5rem; }
+            .page-tabs { padding: 0; }
+            .tab-btn { padding: .65rem .85rem; font-size: .8rem; }
+            .search-section { flex-direction: column; align-items: stretch; gap: .55rem; }
+            .search-wrapper { min-width: 0; width: 100%; }
+            .filter-open-btn, .add-btn { justify-content: center; }
+            .field-row { flex-direction: column; gap: 0; }
+            .status-strip { padding: .45rem .65rem; gap: .35rem; font-size: .72rem; }
+            .ss-item { padding: .22rem .5rem; }
+            .ss-btn { width: 100%; justify-content: center; margin-top: .25rem; }
+            .table-wrapper { display: none; }
+            .mobile-card-list { display: flex; flex-direction: column; gap: .7rem; width: 100%; }
+            .dash-grid { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: .6rem; }
+            .dash-cols { grid-template-columns: 1fr; gap: .8rem; }
+            .results-header { flex-direction: column; align-items: flex-start; gap: .5rem; }
+            .results-back-btn { width: 100%; justify-content: center; }
+            .modal-box { padding: 1.15rem; border-radius: 20px; width: 100%; max-width: 100%; }
+            .guide-box { padding: 1.1rem; }
+            .guide-body { max-height: 68vh; font-size: .82rem; }
+            .stat-card { padding: .8rem .9rem; }
+            .stat-num { font-size: 1.18rem; }
+            .stat-icon { width: 36px; height: 36px; font-size: .95rem; }
+            .dash-card { padding: 1rem; }
+            .recent-item { padding: .45rem .65rem; }
+
+            /* Prevent iOS zoom on focus */
+            input, select, textarea { font-size: 16px !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-container" id="loginScreen">
+    <div class="login-card">
+        <h2><i class="fas fa-leaf"></i> FreshStock</h2>
+        <p>Inventory management for fruits, veggies & dry goods</p>
+        <div class="input-group"><label>Email</label><input type="email" id="email" placeholder="you@example.com" autocomplete="username"></div>
+        <div class="input-group"><label>Password</label><input type="password" id="password" placeholder="••••••••" autocomplete="current-password"></div>
+        <button class="login-btn" id="loginBtn"><i class="fas fa-sign-in-alt"></i> Log in</button>
+        <div class="error-msg" id="loginError"></div>
+        <div class="login-hint"><i class="fas fa-info-circle"></i> Use the Email & Password created in Firebase Authentication</div>
+        <div class="login-version" id="loginVersion">v1.4.3</div>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="main-app" id="mainApp">
+    <header class="app-header">
+        <div class="logo-area">
+            <i class="fas fa-apple-alt"></i>
+            <h1>FreshStock</h1>
+            <span class="app-version" id="appVersion">v1.4.3</span>
+        </div>
+        <div class="user-info">
+            <div class="user-badge"><i class="fas fa-user-circle"></i> <span id="userEmail">user</span></div>
+            <button class="header-btn" id="openGuideBtn"><i class="fas fa-book-open"></i> Guide</button>
+            <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </div>
+    </header>
+
+    <div class="content-wrap">
+
+        <!-- MERGED STATUS STRIP -->
+        <div class="status-strip" id="statusStrip">
+            <span class="ss-item check state-none" id="ssCheckItem"><span class="ss-dot"></span> <span id="ssCheckText">Stock Check · No check yet</span></span>
+            <span class="ss-item alerts hidden" id="ssAlertsItem"><i class="fas fa-triangle-exclamation"></i> <span id="ssAlertsText">0</span></span>
+            <span class="ss-item urgent hidden" id="ssUrgentItem"><i class="fas fa-bolt"></i> <span id="ssUrgentText">0 Urgent</span></span>
+            <span class="ss-spacer"></span>
+            <button class="ss-btn start" id="checkActionBtn"><i class="fas fa-play"></i> Start Check</button>
+        </div>
+
+        <!-- ALERT CHIPS PANEL -->
+        <div class="alert-panel" id="alertItems"></div>
+
+        <!-- TABS -->
+        <div class="page-tabs">
+            <button class="tab-btn urgent-tab" data-page="urgent" id="urgentTabBtn">
+                <i class="fas fa-triangle-exclamation"></i> URGENT
+                <span class="urgent-dot"></span>
+                <span class="urgent-count" id="urgentTabCount">0</span>
+            </button>
+            <button class="tab-btn active" data-page="dashboard"><i class="fas fa-chart-pie"></i> Dashboard</button>
+            <button class="tab-btn" data-page="fruits"><i class="fas fa-apple-whole"></i> Fruits</button>
+            <button class="tab-btn" data-page="vegetables"><i class="fas fa-carrot"></i> Vegetables</button>
+            <button class="tab-btn" data-page="drygoods"><i class="fas fa-box"></i> Dry Goods</button>
+            <button class="tab-btn markdown-tab" data-page="markdowns"><i class="fas fa-tags"></i> Markdowns <small style="font-weight:400; opacity:.8;">(stocktake)</small></button>
+        </div>
+
+        <!-- URGENT PAGE -->
+        <div class="page" id="page-urgent">
+            <div class="urgent-page-banner" id="urgentBanner">
+                <i class="fas fa-triangle-exclamation big-icon"></i>
+                <div class="urgent-text">
+                    <strong>Urgent items need action</strong>
+                    <small>Items with urgent condition keywords across Fruits, Vegetables & Dry Goods.</small>
+                </div>
+                <span class="urgent-count-big" id="urgentBannerCount">0</span>
+            </div>
+            <div class="table-wrapper"><table><thead><tr>
+                <th>Item</th><th>Page</th><th>Stock</th><th>Condition & Remark</th><th>Updated</th><th></th>
+            </tr></thead><tbody id="urgentBody"></tbody></table></div>
+            <div class="mobile-card-list" id="urgentCards"></div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div class="page active-page" id="page-dashboard">
+            <div class="dash-grid" id="dashStats"></div>
+            <div class="dash-cols">
+                <div class="dash-card">
+                    <h3><i class="fas fa-layer-group"></i> Stock by Category</h3>
+                    <div id="dashByCategory"></div>
+                </div>
+                <div class="dash-card">
+                    <h3><i class="fas fa-heart-pulse"></i> Condition Breakdown</h3>
+                    <div id="dashByCondition"></div>
+                </div>
+            </div>
+            <div class="dash-cols">
+                <div class="dash-card">
+                    <h3><i class="fas fa-clock-rotate-left"></i> Recent Updates</h3>
+                    <div class="recent-list" id="dashRecent"></div>
+                </div>
+                <div class="dash-card">
+                    <h3><i class="fas fa-triangle-exclamation"></i> Needs Attention</h3>
+                    <div class="recent-list" id="dashAttention"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULTS -->
+        <div class="page" id="page-results">
+            <div class="results-header">
+                <div><h2 id="resultsTitle">Results</h2><p id="resultsSub"></p></div>
+                <button class="results-back-btn" id="resultsBackBtn"><i class="fas fa-arrow-left"></i> Back to Dashboard</button>
+            </div>
+            <div class="table-wrapper"><table><thead><tr>
+                <th>Item</th><th>Page</th><th>Stock</th><th>Condition & Remark</th><th>Updated</th><th></th>
+            </tr></thead><tbody id="resultsBody"></tbody></table></div>
+            <div class="mobile-card-list" id="resultsCards"></div>
+        </div>
+
+        <!-- FRUITS -->
+        <div class="page" id="page-fruits">
+            <div class="search-section">
+                <div class="search-wrapper"><i class="fas fa-search"></i><input type="text" id="searchFruits" placeholder="Search name, SKU or PLU..."><button class="search-clear-btn" data-clear-target="searchFruits"><i class="fas fa-times"></i></button><button class="search-scan-btn" data-scan-target="searchFruits"><i class="fas fa-camera"></i></button></div>
+                <button class="filter-open-btn" data-filter-page="fruits"><i class="fas fa-sliders-h"></i> Filter <span class="badge">0</span></button>
+                <button class="add-btn" data-page="fruits"><i class="fas fa-plus"></i> Add New Item</button>
+            </div>
+            <div class="table-wrapper"><table><thead><tr>
+                <th>Item</th><th>Stock</th><th>Condition & Remark</th><th>Updated</th><th></th>
+            </tr></thead><tbody id="fruitsBody"></tbody></table></div>
+            <div class="mobile-card-list" id="fruitsCards"></div>
+        </div>
+
+        <!-- VEGETABLES -->
+        <div class="page" id="page-vegetables">
+            <div class="search-section">
+                <div class="search-wrapper"><i class="fas fa-search"></i><input type="text" id="searchVeg" placeholder="Search name, SKU or PLU..."><button class="search-clear-btn" data-clear-target="searchVeg"><i class="fas fa-times"></i></button><button class="search-scan-btn" data-scan-target="searchVeg"><i class="fas fa-camera"></i></button></div>
+                <button class="filter-open-btn" data-filter-page="vegetables"><i class="fas fa-sliders-h"></i> Filter <span class="badge">0</span></button>
+                <button class="add-btn" data-page="vegetables"><i class="fas fa-plus"></i> Add New Item</button>
+            </div>
+            <div class="table-wrapper"><table><thead><tr>
+                <th>Item</th><th>Stock</th><th>Condition & Remark</th><th>Updated</th><th></th>
+            </tr></thead><tbody id="vegBody"></tbody></table></div>
+            <div class="mobile-card-list" id="vegCards"></div>
+        </div>
+
+        <!-- DRY GOODS -->
+        <div class="page" id="page-drygoods">
+            <div class="search-section">
+                <div class="search-wrapper"><i class="fas fa-search"></i><input type="text" id="searchDry" placeholder="Search name, SKU or PLU..."><button class="search-clear-btn" data-clear-target="searchDry"><i class="fas fa-times"></i></button><button class="search-scan-btn" data-scan-target="searchDry"><i class="fas fa-camera"></i></button></div>
+                <button class="filter-open-btn" data-filter-page="drygoods"><i class="fas fa-sliders-h"></i> Filter <span class="badge">0</span></button>
+                <button class="add-btn" data-page="drygoods"><i class="fas fa-plus"></i> Add New Item</button>
+            </div>
+            <div class="table-wrapper"><table><thead><tr>
+                <th>Item</th><th>Stock</th><th>Condition & Remark</th><th>Updated</th><th></th>
+            </tr></thead><tbody id="dryBody"></tbody></table></div>
+            <div class="mobile-card-list" id="dryCards"></div>
+        </div>
+
+        <!-- MARKDOWNS -->
+        <div class="page" id="page-markdowns">
+            <div class="search-section">
+                <div class="search-wrapper"><i class="fas fa-search"></i><input type="text" id="searchMd" placeholder="Search name, SKU or PLU..."><button class="search-clear-btn" data-clear-target="searchMd"><i class="fas fa-times"></i></button><button class="search-scan-btn" data-scan-target="searchMd"><i class="fas fa-camera"></i></button></div>
+                <button class="filter-open-btn" data-filter-page="markdowns"><i class="fas fa-sliders-h"></i> Filter <span class="badge">0</span></button>
+                <button class="add-btn" data-page="markdowns"><i class="fas fa-plus"></i> Add New Markdown</button>
+            </div>
+            <div class="table-wrapper"><table><thead><tr>
+                <th>Item</th><th>Stock</th><th>Condition & Remark</th><th>Updated</th><th></th>
+            </tr></thead><tbody id="mdBody"></tbody></table></div>
+            <div class="mobile-card-list" id="mdCards"></div>
+        </div>
+
+    </div>
+</div>
+
+<!-- POPOVER MENU -->
+<div class="popover-menu" id="popoverMenu">
+    <button id="pmCopyMd"><i class="fas fa-tags"></i> Copy to Markdowns</button>
+    <button id="pmAlert"><i class="fas fa-sliders-h"></i> Adjust Min/Max</button>
+    <div class="sep"></div>
+    <button class="danger" id="pmDelete"><i class="fas fa-trash"></i> Delete</button>
+</div>
+
+<!-- FILTER SHEET -->
+<div class="sheet-bg" id="filterSheetBg">
+    <div class="sheet">
+        <h4>Filter <button id="filterSheetClose"><i class="fas fa-times"></i></button></h4>
+        <label>Stock Status</label>
+        <div class="pill-row" id="sheetStatusRow">
+            <button class="pill-btn active" data-status="all">All</button>
+            <button class="pill-btn" data-status="ok">OK</button>
+            <button class="pill-btn" data-status="low">Low</button>
+            <button class="pill-btn" data-status="high">High</button>
+            <button class="pill-btn" data-status="out">Out (0)</button>
+        </div>
+        <label>Category</label>
+        <div class="pill-row" id="sheetCategoryRow">
+            <button class="pill-btn active" data-cat="all">All</button>
+        </div>
+        <button class="sheet-apply" id="sheetApplyBtn">Apply Filters</button>
+        <button class="sheet-clear" id="sheetClearBtn">Clear Filters</button>
+    </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+        <div class="modal-header"><h3><i class="fas fa-pen-to-square"></i> <span id="editModalTitle">Edit Item</span></h3><button class="modal-close" id="modalCloseBtn"><i class="fas fa-times"></i></button></div>
+        <div class="modal-msg" id="editModalMsg"></div>
+        <div class="field-row">
+            <div class="modal-field"><label>SKU *</label><div class="sku-input-row"><input type="text" id="editSku"><button type="button" class="scan-btn" data-scan-target="editSku">Scan</button></div><div class="barcode-preview-box" id="editBarcodePreviewBox"><svg id="editBarcodePreview"></svg></div></div>
+            <div class="modal-field"><label>PLU</label><input type="text" id="editPlu"></div>
+        </div>
+        <div class="field-row"><div class="modal-field"><label>Name *</label><input type="text" id="editName"></div><div class="modal-field"><label>Category *</label><select id="editCategorySelect"></select><div class="new-category-box" id="editNewCategoryBox"><input type="text" id="editCategoryNew" placeholder="New category..."></div></div></div>
+        <div class="field-row"><div class="modal-field"><label>Qty *</label><input type="number" id="editQty" min="0"></div><div class="modal-field"><label>Unit *</label><select id="editUnit"><option value="kg">kg</option><option value="CTN">CTN</option><option value="pieces">pieces</option><option value="pack">pack</option><option value="baskets">baskets</option></select></div></div>
+        <div class="field-row" id="editMinMaxRow"><div class="modal-field"><label>Min *</label><input type="number" id="editMin" min="0"></div><div class="modal-field"><label>Max *</label><input type="number" id="editMax" min="0"></div></div>
+        <div class="modal-field"><label>Condition</label><input type="text" id="editCondition"></div>
+        <div class="modal-field"><label>Remark</label><textarea id="editRemark"></textarea></div>
+        <div class="modal-actions"><button class="btn-cancel" id="modalCancelBtn">Cancel</button><button class="btn-save" id="modalSaveBtn">Save Update</button></div>
+    </div>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal-box">
+        <div class="modal-header"><h3><i class="fas fa-plus-circle"></i> <span id="addModalTitle">Add New Item</span></h3><button class="modal-close" id="addModalCloseBtn"><i class="fas fa-times"></i></button></div>
+        <div class="modal-msg" id="addModalMsg"></div>
+        <div class="field-row">
+            <div class="modal-field"><label>SKU *</label><div class="sku-input-row"><input type="text" id="addSku"><button type="button" class="scan-btn" data-scan-target="addSku">Scan</button></div><div class="barcode-preview-box" id="addBarcodePreviewBox"><svg id="addBarcodePreview"></svg></div></div>
+            <div class="modal-field"><label>PLU</label><input type="text" id="addPlu"></div>
+        </div>
+        <div class="field-row"><div class="modal-field"><label>Name *</label><input type="text" id="addName"></div><div class="modal-field"><label>Category *</label><select id="addCategorySelect"></select><div class="new-category-box" id="addNewCategoryBox"><input type="text" id="addCategoryNew" placeholder="New category..."></div></div></div>
+        <div class="field-row"><div class="modal-field"><label>Qty *</label><input type="number" id="addQty" min="0" value="0"></div><div class="modal-field"><label>Unit *</label><select id="addUnit"><option value="kg">kg</option><option value="CTN">CTN</option><option value="pieces">pieces</option><option value="pack">pack</option><option value="baskets">baskets</option></select></div></div>
+        <div class="field-row" id="addMinMaxRow"><div class="modal-field"><label>Min *</label><input type="number" id="addMin" min="0" value="0"></div><div class="modal-field"><label>Max *</label><input type="number" id="addMax" min="0" value="0"></div></div>
+        <div class="modal-field"><label>Condition</label><input type="text" id="addCondition" value="Fresh"></div>
+        <div class="modal-field"><label>Remark</label><textarea id="addRemark"></textarea></div>
+        <div class="modal-actions"><button class="btn-cancel" id="addCancelBtn">Cancel</button><button class="btn-save" id="addSaveBtn">Add Item</button></div>
+    </div>
+</div>
+
+<!-- DELETE -->
+<div class="modal-overlay" id="deleteModal">
+    <div class="modal-box">
+        <div class="modal-header"><h3><i class="fas fa-trash-can"></i> Delete Item</h3><button class="modal-close" id="deleteModalCloseBtn"><i class="fas fa-times"></i></button></div>
+        <p id="deleteModalText">Are you sure?</p>
+        <div class="modal-actions"><button class="btn-cancel" id="deleteCancelBtn">Cancel</button><button class="btn-delete-confirm" id="deleteConfirmBtn">Delete</button></div>
+    </div>
+</div>
+
+<!-- STOCK CHECK CONFIRM -->
+<div class="modal-overlay" id="checkConfirmModal">
+    <div class="modal-box">
+        <div class="modal-header"><h3><i class="fas fa-clipboard-check"></i> Start Stock Check</h3><button class="modal-close" id="checkConfirmCloseBtn"><i class="fas fa-times"></i></button></div>
+        <p style="color:#334155; font-size:.9rem; line-height:1.55; margin-bottom:.4rem;">This will set the quantity of all <strong>Fruits, Vegetables &amp; Dry Goods</strong> items to <strong>0</strong>.</p>
+        <p style="color:#64748b; font-size:.82rem; line-height:1.5;">Markdowns are not affected. This cannot be undone.</p>
+        <div class="modal-actions"><button class="btn-cancel" id="checkConfirmCancelBtn">Cancel</button><button class="btn-delete-confirm" id="checkConfirmStartBtn"><i class="fas fa-play"></i> Start Check</button></div>
+    </div>
+</div>
+
+<!-- BIG BARCODE -->
+<div class="modal-overlay" id="barcodeModal">
+    <div class="modal-box" style="max-width:460px; text-align:center;">
+        <div class="modal-header"><h3><i class="fas fa-barcode"></i> <span id="barcodeModalTitle">Barcode</span></h3><button class="modal-close" id="barcodeModalClose"><i class="fas fa-times"></i></button></div>
+        <div class="big-barcode-box"><svg id="bigBarcodeSvg"></svg></div>
+        <p id="barcodeModalSku" style="margin-top:1rem; font-family:monospace; font-size:1.05rem; font-weight:700;"></p>
+        <p style="margin-top:.4rem; font-size:.78rem; color:#64748b;" id="barcodeModalHint"></p>
+    </div>
+</div>
+
+<!-- SCANNER -->
+<div class="scan-modal-overlay" id="scanModal">
+    <div class="scan-modal-box">
+        <div class="scan-topbar">
+            <h3><i class="fas fa-camera"></i> Scan Barcode</h3>
+            <button class="scan-torch-btn" id="scanTorchBtn" title="Toggle torch"><i class="fas fa-bolt"></i></button>
+        </div>
+        <div id="barcodeReader"></div>
+        <div class="scan-status" id="scanStatus">Point at a barcode…</div>
+        <div class="scan-actions">
+            <button class="scan-close-btn" id="scanCloseBtn">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- GUIDE -->
+<div class="modal-overlay" id="guideModal">
+    <div class="modal-box guide-box">
+        <div class="modal-header"><h3><i class="fas fa-book-open"></i> User Guide <span class="app-version" id="guideVersion">v1.4.3</span></h3><button class="modal-close" id="guideCloseBtn"><i class="fas fa-times"></i></button></div>
+        <div class="guide-body">
+            <p style="background:#f0fdfa; border:1px solid #99f6e4; border-radius:12px; padding:.7rem 1rem; color:#115e59; margin-bottom:1.1rem;">
+                <strong>FreshStock</strong> tracks fruits, vegetables, dry goods & markdowns — quantities, condition, and barcodes.
+            </p>
+
+            <h3>1. Tabs Overview</h3>
+            <ul>
+                <li><strong>🚨 URGENT</strong> — Items with urgent condition across Fruits, Vegetables & Dry Goods.</li>
+                <li><strong>📊 Dashboard</strong> — Summary of Fruits, Vegetables & Dry Goods with clickable stat cards and charts.</li>
+                <li><strong>🍎 Fruits</strong> — Fruit items</li>
+                <li><strong>🥕 Vegetables</strong> — Vegetable items</li>
+                <li><strong>📦 Dry Goods</strong> — Dry goods items</li>
+                <li><strong>🏷️ Markdowns (stocktake)</strong> — Separate stocktake list, fully independent from the other pages.</li>
+            </ul>
+
+            <h3>2. Keywords for Each Tab</h3>
+            <strong>🚨 URGENT tab — condition keywords (case-insensitive)</strong>
+            <ul>
+                <li><code>urgent</code> · <code>emergency</code> · <code>critical</code></li>
+                <li><code>expired</code> · <code>expiry</code> · <code>near expiry</code></li>
+                <li><code>overripe</code> · <code>over ripe</code> · <code>over-ripe</code></li>
+                <li><code>spoiled</code> · <code>spoilt</code> · <code>rotten</code> · <code>rot</code></li>
+                <li><code>damaged</code> · <code>bad</code> · <code>bruised</code> · <code>fermented</code></li>
+                <li><code>mouldy</code> · <code>moldy</code> · <code>contaminated</code></li>
+                <li><code>recall</code> · <code>unsafe</code></li>
+                <li><code>do not sell</code> · <code>do not use</code> · <code>discard</code> · <code>dispose</code> · <code>throw away</code></li>
+            </ul>
+            <strong>🍎 Fruits · 🥕 Vegetables · 📦 Dry Goods · 🏷️ Markdowns — condition color keywords</strong>
+            <ul>
+                <li><strong style="color:#0b5e0b;">Fresh / Good (green):</strong> <code>fresh</code>, <code>good</code>, <code>new</code>, <code>organic</code>, <code>firm</code>, <code>crisp</code>, <code>healthy</code></li>
+                <li><strong style="color:#b45309;">Perishable / Ripe (orange):</strong> <code>perishable</code>, <code>use soon</code>, <code>near expiry</code>, <code>expiring</code>, <code>soon</code>, <code>ripe</code>, <code>urgent</code>, <code>check</code></li>
+                <li><strong style="color:#b91c1c;">Urgent / Over Ripe / Spoiled (red):</strong> <code>urgent</code>, <code>over ripe</code>, <code>overripe</code>, <code>spoiled</code>, <code>spoilt</code>, <code>rotten</code>, <code>rot</code>, <code>damaged</code>, <code>expired</code>, <code>bad</code>, <code>mouldy</code>, <code>moldy</code>, <code>bruised</code>, <code>fermented</code></li>
+                <li><strong style="color:#075985;">Dry / Storage (blue):</strong> <code>dry</code>, <code>frozen</code>, <code>packed</code>, <code>storage</code>, <code>chilled</code>, <code>cold</code>, <code>ambient</code></li>
+                <li><strong style="color:#334155;">Other (gray):</strong> any other text</li>
+            </ul>
+            <strong>🏷️ Markdowns — for stocktake</strong>
+            <p>Items here live in a completely separate collection and are not included in the Dashboard, Urgent tab, Alert banner or Results page, and are never wiped by a stock check. Markdown items don't use Min/Max — status is simply <strong>OK</strong> (qty &gt; 0) or <strong>OUT</strong> (qty = 0).</p>
+
+            <h3>3. Stock Check Bar</h3>
+            <p>Top strip shows the stock-check state (gray = not started, amber = in progress, green = finished). Clicking Start asks for confirmation, then sets all Fruits, Vegetables &amp; Dry Goods quantities to 0 (Markdowns untouched).</p>
+
+            <h3>4. SKU + Amount Barcode</h3>
+            <ul>
+                <li><strong>SKU</strong> barcode → e.g. <code>FR-101</code> (click inline barcode)</li>
+                <li><strong>SKU:Amt</strong> barcode → e.g. <code>FR-101:12</code> (click SKU:Amt chip)</li>
+                <li>Scan <code>FR-101:12</code> → SKU + Qty filled automatically</li>
+            </ul>
+
+            <h3>5. Status Badges</h3>
+            <ul>
+                <li><span class="stock-status status-ok">OK</span> — qty between Min and Max (or &gt; 0 for Markdowns)</li>
+                <li><span class="stock-status status-low">LOW</span> — qty below Min (Fruits/Veg/Dry only)</li>
+                <li><span class="stock-status status-high">HIGH</span> — qty above Max (Fruits/Veg/Dry only)</li>
+                <li><span class="stock-status status-out">OUT</span> — qty is 0</li>
+            </ul>
+
+            <h3>6. Quick Reference</h3>
+            <ul>
+                <li><strong>Add item:</strong> + Add New Item (default condition: <code>Fresh</code>)</li>
+                <li><strong>Edit item:</strong> Edit → Save Update</li>
+                <li><strong>Delete item:</strong> ⋯ menu → Delete → confirm</li>
+                <li><strong>Adjust min/max:</strong> ⋯ menu → Adjust Min/Max (Fruits/Veg/Dry only)</li>
+                <li><strong>See urgent items:</strong> tap the red <strong>🚨 URGENT</strong> tab</li>
+                <li><strong>Copy item to Markdowns:</strong> ⋯ menu → Copy to Markdowns</li>
+                <li><strong>Filter:</strong> Filter button → Status + Category sheet</li>
+                <li><strong>Clear search:</strong> tap the small ✕ inside the search bar</li>
+            </ul>
+
+            <h3>7. Version History</h3>
+            <div class="guide-version-entry">
+                <div class="ver-head"><i class="fas fa-eraser"></i> v1.4.3 — In this update</div>
+                <p>Every search bar now has a small ✕ clear button that appears while typing — one tap clears the text, refocuses the field, and restores all rows. Also fixed the iPhone Safari auto-zoom that happened when tapping a search bar or modal input.</p>
+            </div>
+            <div class="guide-version-entry">
+                <div class="ver-head"><i class="fas fa-camera"></i> v1.4.1 — Scanner auto-close</div>
+                <p>After a barcode is scanned, the scanner now closes automatically (~0.2s after the beep) so you immediately see the filled SKU/Qty in the Add, Edit, or Search field. No more manual Close tap for single scans.</p>
+            </div>
+            <div class="guide-version-entry">
+                <div class="ver-head"><i class="fas fa-palette"></i> v1.4.0 — Interface refresh</div>
+                <p>Compact 5-column table, merged top status strip, single ⋯ action menu per row, unified Filter sheet, soft teal-tinted background, and calmer status colors. Both SKU barcode and SKU:Amt barcode remain one click away.</p>
+            </div>
+            <div class="guide-version-entry">
+                <div class="ver-head"><i class="fas fa-rocket"></i> v1.3.0 — Markdowns separation &amp; copy</div>
+                <p>Markdowns fully independent: SKU uniqueness per-group, new Markdown button copies SKU/PLU/Name/Category into the Add Markdown modal, markdown items have no Min/Max and status is OK/Out only. Alerts no longer apply to markdowns.</p>
+            </div>
+            <div class="guide-version-entry">
+                <div class="ver-head"><i class="fas fa-box-open"></i> v1.2.0 — Stock check &amp; separation</div>
+                <p>Starting a stock check clears all quantities in Fruits, Vegetables &amp; Dry Goods while keeping every item intact. Markdowns separated. Default condition Fresh. Faster barcode scanner with torch, beep, continuous scan.</p>
+            </div>
+            <div class="guide-version-entry">
+                <div class="ver-head"><i class="fas fa-seedling"></i> v1.1.0 — Initial release</div>
+                <p>Inventory tracking for fruits, vegetables, dry goods and markdowns with barcodes, stock status, condition keywords, urgent tab, dashboard and stock check.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast-message"><i class="fas fa-check-circle"></i> <span id="toastMsg">Updated</span></div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+        from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch }
+        from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const APP_VERSION = '1.4.3';
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyC-3a-qSaxYwYbrm6oJ_JjdJ_xdCUVD-GQ",
+        authDomain: "producestock.firebaseapp.com",
+        projectId: "producestock",
+        storageBucket: "producestock.firebasestorage.app",
+        messagingSenderId: "704117681123",
+        appId: "1:704117681123:web:848ee2ccf2b31caad20ed6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let fruitsData = [], vegData = [], dryData = [], mdData = [];
+    let currentPage = 'dashboard';
+    let lastResultsType = 'all';
+    let stockCheck = { status: 'none', startedAt: '', startedBy: '', finishedAt: '', finishedBy: '' };
+    let currentUserEmail = '';
+
+    const filterState = {
+        fruits:     { status: 'all', category: 'all' },
+        vegetables: { status: 'all', category: 'all' },
+        drygoods:   { status: 'all', category: 'all' },
+        markdowns:  { status: 'all', category: 'all' }
+    };
+    let activeFilterPage = null;
+
+    document.getElementById('appVersion').textContent = 'v' + APP_VERSION;
+    document.getElementById('loginVersion').textContent = 'v' + APP_VERSION;
+    document.getElementById('guideVersion').textContent = 'v' + APP_VERSION;
+
+    function isMarkdownItem(item) { return item && item.min == null && item.max == null; }
+    function isOutOfStock(item) { return Number(item.qty) === 0; }
+    function getStockStatus(item) {
+        if (isOutOfStock(item)) return 'out';
+        if (isMarkdownItem(item)) return 'ok';
+        if (Number(item.qty) < Number(item.min)) return 'low';
+        if (Number(item.qty) > Number(item.max)) return 'high';
+        return 'ok';
+    }
+    function isUrgentCondition(condRaw) {
+        const c = (condRaw || '').trim().toLowerCase();
+        return /(urgent|emergency|critical|expired|expiry|near[\s-]*expiry|over[\s-]*ripe|overripe|spoiled|spoilt|rotten|rot|damaged|bad|mouldy|moldy|bruised|fermented|recall|unsafe|contaminated|do not sell|do not use|discard|dispose|throw away)/.test(c);
+    }
+    function getConditionInfo(condRaw) {
+        const c = (condRaw || '').trim().toLowerCase();
+        if (isUrgentCondition(c)) return { cls: 'cond-urgent', icon: 'fa-triangle-exclamation', rowCls: 'urgent-row', urgent: true };
+        if (/(perishable|use soon|near[\s-]*expiry|expiring|soon|ripe|urgent|check)/.test(c)) return { cls: 'cond-warn', icon: 'fa-triangle-exclamation', rowCls: 'cond-warn', urgent: false };
+        if (/(fresh|good|new|organic|firm|crisp|healthy)/.test(c)) return { cls: 'cond-good', icon: 'fa-circle-check', rowCls: '', urgent: false };
+        if (/(dry|frozen|packed|storage|chilled|cold|ambient)/.test(c)) return { cls: 'cond-info', icon: 'fa-box', rowCls: '', urgent: false };
+        return { cls: 'cond-neutral', icon: 'fa-tag', rowCls: '', urgent: false };
+    }
+    function getDataset(tbodyId) {
+        if (tbodyId === 'fruitsBody') return fruitsData;
+        if (tbodyId === 'vegBody') return vegData;
+        if (tbodyId === 'dryBody') return dryData;
+        if (tbodyId === 'mdBody') return mdData;
+        return null;
+    }
+    function collectionNameFromTbody(tbodyId) {
+        if (tbodyId === 'fruitsBody') return 'fruits';
+        if (tbodyId === 'vegBody') return 'vegetables';
+        if (tbodyId === 'dryBody') return 'drygoods';
+        if (tbodyId === 'mdBody') return 'markdowns';
+        return null;
+    }
+    function getTbodyFromPage(page) {
+        if (page === 'fruits') return 'fruitsBody';
+        if (page === 'vegetables') return 'vegBody';
+        if (page === 'drygoods') return 'dryBody';
+        if (page === 'markdowns') return 'mdBody';
+        return null;
+    }
+    function getSearchPrefix(page) {
+        if (page === 'fruits') return 'searchFruits';
+        if (page === 'vegetables') return 'searchVeg';
+        if (page === 'drygoods') return 'searchDry';
+        if (page === 'markdowns') return 'searchMd';
+        return null;
+    }
+    function getCardsFromPage(page) {
+        if (page === 'fruits') return 'fruitsCards';
+        if (page === 'vegetables') return 'vegCards';
+        if (page === 'drygoods') return 'dryCards';
+        if (page === 'markdowns') return 'mdCards';
+        return null;
+    }
+    function nowString() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+    function skuExistsInStockGroup(sku) {
+        const s = sku.trim().toLowerCase();
+        return fruitsData.some(i => i.sku.toLowerCase() === s) || vegData.some(i => i.sku.toLowerCase() === s) || dryData.some(i => i.sku.toLowerCase() === s);
+    }
+    function skuExistsInMarkdowns(sku) {
+        const s = sku.trim().toLowerCase();
+        return mdData.some(i => i.sku.toLowerCase() === s);
+    }
+    function skuExistsForTarget(sku, col) {
+        if (col === 'markdowns') return skuExistsInMarkdowns(sku);
+        return skuExistsInStockGroup(sku);
+    }
+    function showModalMsg(elId, msg) {
+        const el = document.getElementById(elId);
+        if (!msg) { el.classList.remove('show'); el.textContent = ''; return; }
+        el.textContent = msg; el.classList.add('show');
+    }
+    function renderBarcodePreview(sku, svgId, boxId) {
+        const box = document.getElementById(boxId), svg = document.getElementById(svgId);
+        if (!box || !svg) return;
+        if (!sku || !sku.trim()) { box.classList.remove('show'); svg.innerHTML = ''; return; }
+        try { JsBarcode(svg, sku.trim(), { format: 'CODE128', width: 1.8, height: 46, displayValue: true, fontSize: 13, margin: 6 }); box.classList.add('show'); }
+        catch (e) { box.classList.remove('show'); }
+    }
+    function openBigBarcode(code, title, hint) {
+        const modal = document.getElementById('barcodeModal'), svg = document.getElementById('bigBarcodeSvg');
+        document.getElementById('barcodeModalTitle').textContent = title || 'Barcode';
+        document.getElementById('barcodeModalSku').textContent = code;
+        document.getElementById('barcodeModalHint').textContent = hint || '';
+        svg.innerHTML = '';
+        try {
+            JsBarcode(svg, code, { format: 'CODE128', width: 2.8, height: 100, displayValue: true, fontSize: 16, margin: 12 });
+            svg.setAttribute('style', 'max-width:100%; height:auto;');
+        } catch (e) { document.getElementById('barcodeModalSku').textContent = 'Invalid barcode: ' + code; }
+        modal.classList.add('open');
+    }
+    function getAllCategories() {
+        const all = [...fruitsData, ...vegData, ...dryData, ...mdData];
+        return [...new Set(all.map(i => (i.category || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    }
+    function populateModalCategorySelect(selectElId, newBoxId, selectedValue) {
+        const select = document.getElementById(selectElId), newBox = document.getElementById(newBoxId);
+        if (!select || !newBox) return;
+        const cats = getAllCategories();
+        select.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') + `<option value="__NEW__">➕ Add new…</option>`;
+        if (selectedValue && cats.includes(selectedValue)) { select.value = selectedValue; newBox.classList.remove('show'); }
+        else if (selectedValue) { const opt = document.createElement('option'); opt.value = selectedValue; opt.textContent = selectedValue; select.insertBefore(opt, select.lastElementChild); select.value = selectedValue; newBox.classList.remove('show'); }
+        else if (cats.length > 0) { select.value = cats[0]; newBox.classList.remove('show'); }
+        else { select.value = '__NEW__'; newBox.classList.add('show'); }
+    }
+    function wireCategorySelect(selectId, newBoxId, newInputId) {
+        const select = document.getElementById(selectId), box = document.getElementById(newBoxId);
+        if (!select || !box) return;
+        select.addEventListener('change', () => {
+            if (select.value === '__NEW__') { box.classList.add('show'); document.getElementById(newInputId).focus(); }
+            else { box.classList.remove('show'); document.getElementById(newInputId).value = ''; }
+        });
+    }
+    function resolveCategoryFromModal(selectId, newInputId) {
+        const select = document.getElementById(selectId), newInput = document.getElementById(newInputId);
+        return select.value === '__NEW__' ? newInput.value.trim() : select.value;
+    }
+    function parseBarcodeCode(raw) {
+        if (!raw) return { sku: '', qty: '' };
+        const idx = raw.indexOf(':');
+        if (idx === -1) return { sku: raw, qty: '' };
+        const sku = raw.substring(0, idx).trim();
+        const qtyStr = raw.substring(idx + 1).trim();
+        const qty = qtyStr !== '' && !isNaN(Number(qtyStr)) ? qtyStr : '';
+        return { sku, qty };
+    }
+    function toggleClearBtn(inputId) {
+        const input = document.getElementById(inputId);
+        const btn = document.querySelector(`.search-clear-btn[data-clear-target="${inputId}"]`);
+        if (!input || !btn) return;
+        btn.classList.toggle('show', input.value.length > 0);
+    }
+
+    // CAMERA
+    let html5QrCode = null;
+    let activeScanTargetId = null;
+    let scannerRunning = false;
+    let scannerStarting = false;
+    let lastScanValue = '';
+    let lastScanAt = 0;
+    let torchOn = false;
+
+    const SCAN_FORMATS = window.Html5QrcodeSupportedFormats
+        ? [
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.QR_CODE
+          ]
+        : undefined;
+
+    function setScanStatus(text, cls) {
+        const el = document.getElementById('scanStatus');
+        if (!el) return;
+        el.textContent = text || '';
+        el.className = 'scan-status' + (cls ? ' ' + cls : '');
+    }
+    function buzz(pattern) { if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} } }
+    function beep(ok) {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = ok ? 880 : 220;
+            gain.gain.value = 0.08;
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start();
+            setTimeout(() => { osc.stop(); ctx.close(); }, ok ? 110 : 220);
+        } catch (e) {}
+    }
+    async function startScanner(targetInputId) {
+        if (scannerStarting || scannerRunning) { activeScanTargetId = targetInputId; return; }
+        activeScanTargetId = targetInputId;
+        scannerStarting = true;
+        torchOn = false; lastScanValue = ''; lastScanAt = 0;
+        document.getElementById('scanModal').classList.add('open');
+        document.getElementById('scanTorchBtn').classList.remove('on');
+        setScanStatus('Starting camera…');
+        if (!window.Html5Qrcode) { setScanStatus('Scanner library not loaded.', 'err'); scannerStarting = false; return; }
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("barcodeReader", { verbose: false });
+        try {
+            await html5QrCode.start(
+                { facingMode: "environment" },
+                {
+                    fps: 20,
+                    qrbox: (vw, vh) => {
+                        const w = Math.floor(vw * 0.85);
+                        const h = Math.floor(Math.min(vh * 0.5, w * 0.6));
+                        return { width: w, height: h };
+                    },
+                    aspectRatio: 1.3,
+                    disableFlip: false,
+                    formatsToSupport: SCAN_FORMATS
+                },
+                (decodedText) => {
+                    const now = Date.now();
+                    if (decodedText === lastScanValue && now - lastScanAt < 1200) return;
+                    lastScanValue = decodedText; lastScanAt = now;
+                    buzz(30); beep(true);
+                    setScanStatus('Scanned: ' + decodedText, 'ok');
+                    handleScanResult(decodedText, activeScanTargetId);
+                    // Auto-close after a successful scan (single-scan flow)
+                    setTimeout(() => { stopScanner(); }, 180);
+                },
+                () => {}
+            );
+            scannerRunning = true; scannerStarting = false;
+            setScanStatus('Point at a barcode…');
+        } catch (err) {
+            scannerStarting = false; scannerRunning = false;
+            setScanStatus('Camera error: ' + (err.message || err), 'err');
+            buzz([50, 50, 50]);
+        }
+    }
+    async function stopScanner() {
+        if (scannerStarting) { scannerStarting = false; }
+        document.getElementById('scanModal').classList.remove('open');
+        const wasRunning = scannerRunning;
+        scannerRunning = false; activeScanTargetId = null; torchOn = false;
+        document.getElementById('scanTorchBtn').classList.remove('on');
+        if (html5QrCode && wasRunning) {
+            try { await html5QrCode.stop(); } catch (e) {}
+            try { await html5QrCode.clear(); } catch (e) {}
+        }
+    }
+    function handleScanResult(raw, targetId) {
+        const { sku, qty } = parseBarcodeCode(raw);
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        if (targetId === 'addSku') {
+            target.value = sku;
+            renderBarcodePreview(sku, 'addBarcodePreview', 'addBarcodePreviewBox');
+            if (qty !== '') { document.getElementById('addQty').value = qty; showToast(`SKU=${sku}, Qty=${qty}`, 'ok'); }
+            else showToast(`Scanned: ${sku}`, 'ok');
+            document.getElementById('addName').focus();
+        } else if (targetId === 'editSku') {
+            target.value = sku;
+            renderBarcodePreview(sku, 'editBarcodePreview', 'editBarcodePreviewBox');
+            if (qty !== '') { document.getElementById('editQty').value = qty; showToast(`SKU=${sku}, Qty=${qty}`, 'ok'); }
+            else showToast(`Scanned: ${sku}`, 'ok');
+            document.getElementById('editName').focus();
+        } else if (targetId.startsWith('search')) {
+            target.value = sku;
+            toggleClearBtn(targetId);
+            target.dispatchEvent(new Event('input'));
+            showToast(`Scanned: ${sku}`, 'ok');
+        }
+    }
+
+    function switchToPage(page) {
+        currentPage = page;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        const tab = document.querySelector(`.tab-btn[data-page="${page}"]`);
+        if (tab) tab.classList.add('active');
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+        const pageEl = document.getElementById(`page-${page}`);
+        if (pageEl) pageEl.classList.add('active-page');
+        renderStatusStrip();
+        if (page === 'urgent') renderUrgentPage();
+    }
+
+    // MERGED STATUS STRIP
+    function renderStatusStrip() {
+        const checkItem = document.getElementById('ssCheckItem');
+        const checkText = document.getElementById('ssCheckText');
+        const actionBtn = document.getElementById('checkActionBtn');
+        checkItem.classList.remove('state-none', 'state-progress', 'state-finished');
+        if (stockCheck.status === 'progress') {
+            checkItem.classList.add('state-progress');
+            checkText.innerHTML = `Stock Check · IN PROGRESS · <strong>${esc(stockCheck.startedAt)}</strong>`;
+            actionBtn.className = 'ss-btn finish'; actionBtn.innerHTML = '<i class="fas fa-flag-checkered"></i> Finish Check';
+        } else if (stockCheck.status === 'finished') {
+            checkItem.classList.add('state-finished');
+            checkText.innerHTML = `Stock Check · FINISHED · <strong>${esc(stockCheck.finishedAt)}</strong>`;
+            actionBtn.className = 'ss-btn restart'; actionBtn.innerHTML = '<i class="fas fa-rotate"></i> Start New Check';
+        } else {
+            checkItem.classList.add('state-none');
+            checkText.textContent = 'Stock Check · No check yet';
+            actionBtn.className = 'ss-btn start'; actionBtn.innerHTML = '<i class="fas fa-play"></i> Start Check';
+        }
+        checkItem.onclick = function() { actionBtn.click(); };
+    }
+    function openCheckConfirm() { document.getElementById('checkConfirmModal').classList.add('open'); }
+    function closeCheckConfirm() { document.getElementById('checkConfirmModal').classList.remove('open'); }
+    async function handleCheckAction() {
+        if (stockCheck.status === 'none' || stockCheck.status === 'finished') {
+            openCheckConfirm();
+        } else if (stockCheck.status === 'progress') {
+            stockCheck.status = 'finished'; stockCheck.finishedAt = nowString(); stockCheck.finishedBy = currentUserEmail || 'user';
+            await saveStockCheck(); showToast('Stock check FINISHED', 'ok'); renderStatusStrip();
+        }
+    }
+    async function startCheckAfterConfirm() {
+        closeCheckConfirm();
+        showToast('Clearing stock quantities…', 'warn');
+        await wipeQuantitiesToZero();
+        stockCheck = { status: 'progress', startedAt: nowString(), startedBy: currentUserEmail || 'user', finishedAt: '', finishedBy: '' };
+        await saveStockCheck();
+        showToast('Stock cleared — check STARTED', 'ok');
+        renderStatusStrip();
+    }
+    async function wipeQuantitiesToZero() {
+        const cols = ['fruits', 'vegetables', 'drygoods'];
+        const datasets = [fruitsData, vegData, dryData];
+        const stamp = nowString();
+        const by = currentUserEmail || 'user';
+        const ops = [];
+        for (let c = 0; c < cols.length; c++) {
+            const col = cols[c];
+            datasets[c].forEach(item => {
+                ops.push({ col, sku: item.sku, data: { qty: 0, updated: stamp, clearedBy: by } });
+            });
+        }
+        for (let i = 0; i < ops.length; i += 450) {
+            const chunk = ops.slice(i, i + 450);
+            const batch = writeBatch(db);
+            chunk.forEach(o => batch.set(doc(db, o.col, o.sku), o.data, { merge: true }));
+            await batch.commit();
+        }
+    }
+    async function saveStockCheck() {
+        try { await setDoc(doc(db, 'settings', 'lastCheck'), { status: stockCheck.status, startedAt: stockCheck.startedAt, startedBy: stockCheck.startedBy, finishedAt: stockCheck.finishedAt, finishedBy: stockCheck.finishedBy }); }
+        catch (err) { console.error(err); }
+    }
+
+    // URGENT — excludes markdowns
+    function getAllItemsWithSource() {
+        return [
+            ...fruitsData.map(i => ({ ...i, sourceTbody: 'fruitsBody', sourcePage: 'Fruits' })),
+            ...vegData.map(i => ({ ...i, sourceTbody: 'vegBody', sourcePage: 'Vegetables' })),
+            ...dryData.map(i => ({ ...i, sourceTbody: 'dryBody', sourcePage: 'Dry Goods' }))
+        ];
+    }
+    function renderUrgentTabBadge() {
+        const urgent = getAllItemsWithSource().filter(i => isUrgentCondition(i.condition));
+        document.getElementById('urgentTabCount').textContent = urgent.length;
+        document.getElementById('urgentBannerCount').textContent = urgent.length;
+        const dot = document.querySelector('.tab-btn.urgent-tab .urgent-dot');
+        if (dot) dot.style.display = urgent.length > 0 ? 'inline-block' : 'none';
+        const countEl = document.getElementById('urgentTabCount');
+        if (countEl) countEl.style.display = urgent.length > 0 ? 'inline-block' : 'none';
+        const ssUrgent = document.getElementById('ssUrgentItem');
+        document.getElementById('ssUrgentText').textContent = urgent.length + ' Urgent';
+        if (urgent.length > 0) ssUrgent.classList.remove('hidden'); else ssUrgent.classList.add('hidden');
+        ssUrgent.onclick = function() { switchToPage('urgent'); };
+    }
+    function renderUrgentPage() {
+        const urgent = getAllItemsWithSource().filter(i => isUrgentCondition(i.condition));
+        urgent.sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
+        renderTable(urgent, 'urgentBody', true);
+        renderCards(urgent, 'urgentCards', 'urgentBody', true);
+        document.getElementById('urgentBannerCount').textContent = urgent.length;
+    }
+
+    // DASHBOARD — excludes markdowns
+    function renderDashboard() {
+        const all = getAllItemsWithSource();
+        const totalSKUs = all.length;
+        const totalUnits = all.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+        const lowCount = all.filter(i => getStockStatus(i) === 'low').length;
+        const highCount = all.filter(i => getStockStatus(i) === 'high').length;
+        const outCount = all.filter(i => isOutOfStock(i)).length;
+        const urgentCount = all.filter(i => isUrgentCondition(i.condition)).length;
+
+        document.getElementById('dashStats').innerHTML = `
+            <div class="stat-card" data-dash-action="all-skus"><div class="stat-icon green"><i class="fas fa-barcode"></i></div><div><div class="stat-num">${totalSKUs}</div><div class="stat-label">Total SKUs</div></div></div>
+            <div class="stat-card" data-dash-action="all-skus"><div class="stat-icon blue"><i class="fas fa-boxes-stacked"></i></div><div><div class="stat-num">${totalUnits}</div><div class="stat-label">Total Units</div></div></div>
+            <div class="stat-card" data-dash-action="low"><div class="stat-icon amber"><i class="fas fa-arrow-down"></i></div><div><div class="stat-num">${lowCount}</div><div class="stat-label">Low Stock</div></div></div>
+            <div class="stat-card" data-dash-action="high"><div class="stat-icon red"><i class="fas fa-arrow-up"></i></div><div><div class="stat-num">${highCount}</div><div class="stat-label">High Stock</div></div></div>
+            <div class="stat-card" data-dash-action="out"><div class="stat-icon darkred"><i class="fas fa-ban"></i></div><div><div class="stat-num">${outCount}</div><div class="stat-label">Out of Stock</div></div></div>
+            <div class="stat-card" data-dash-action="urgent"><div class="stat-icon urgent"><i class="fas fa-triangle-exclamation"></i></div><div><div class="stat-num">${urgentCount}</div><div class="stat-label">Urgent</div></div></div>
+        `;
+        document.querySelectorAll('[data-dash-action]').forEach(card => card.addEventListener('click', function() { handleDashAction(this.getAttribute('data-dash-action')); }));
+
+        const cats = [
+            { label: 'Fruits', count: fruitsData.length, cls: '', page: 'fruits' },
+            { label: 'Vegetables', count: vegData.length, cls: 'blue', page: 'vegetables' },
+            { label: 'Dry Goods', count: dryData.length, cls: 'purple', page: 'drygoods' }
+        ];
+        const maxCat = Math.max(1, ...cats.map(c => c.count));
+        document.getElementById('dashByCategory').innerHTML = cats.map(c => `
+            <div class="bar-row" data-jump-page="${c.page}"><div class="bar-top"><span>${c.label}</span><strong>${c.count} SKU</strong></div><div class="bar-track"><div class="bar-fill ${c.cls}" style="width:${(c.count / maxCat * 100).toFixed(1)}%"></div></div></div>
+        `).join('');
+
+        const condBuckets = { good: 0, warn: 0, urgent: 0, info: 0, neutral: 0 };
+        all.forEach(i => { const c = getConditionInfo(i.condition); if (c.urgent) condBuckets.urgent++; else if (c.cls === 'cond-good') condBuckets.good++; else if (c.cls === 'cond-warn') condBuckets.warn++; else if (c.cls === 'cond-info') condBuckets.info++; else condBuckets.neutral++; });
+        const maxCond = Math.max(1, ...Object.values(condBuckets));
+        const condRows = [
+            { label: 'Fresh / Good', val: condBuckets.good, cls: '', key: 'good' },
+            { label: 'Perishable / Ripe', val: condBuckets.warn, cls: 'amber', key: 'warn' },
+            { label: 'Urgent / Over Ripe / Spoiled', val: condBuckets.urgent, cls: 'red', key: 'urgent' },
+            { label: 'Dry / Storage', val: condBuckets.info, cls: 'blue', key: 'info' },
+            { label: 'Other', val: condBuckets.neutral, cls: 'purple', key: 'neutral' }
+        ];
+        document.getElementById('dashByCondition').innerHTML = condRows.map(r => `
+            <div class="bar-row" data-cond-jump="${r.key}"><div class="bar-top"><span>${r.label}</span><strong>${r.val}</strong></div><div class="bar-track"><div class="bar-fill ${r.cls}" style="width:${(r.val / maxCond * 100).toFixed(1)}%"></div></div></div>
+        `).join('');
+
+        const sorted = [...all].sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || ''))).slice(0, 8);
+        document.getElementById('dashRecent').innerHTML = sorted.length === 0 ? '<span style="color:#94a3b8;font-size:.8rem;">No items yet.</span>' : sorted.map(i => `<div class="recent-item" data-jump-page="${i.sourceTbody.replace('Body','').replace('veg','vegetables').replace('dry','drygoods')}"><div><strong>${esc(i.name)}</strong> <small>(${esc(i.sku)})</small></div><small>${esc(i.updated || '')}</small></div>`).join('');
+
+        const attention = all.filter(i => getStockStatus(i) !== 'ok' || isUrgentCondition(i.condition));
+        document.getElementById('dashAttention').innerHTML = attention.length === 0 ? '<span style="color:#94a3b8;font-size:.8rem;">All items are OK.</span>' : attention.slice(0, 10).map(i => { const st = getStockStatus(i); let badge, cls; if (isUrgentCondition(i.condition)) { badge = 'URGENT'; cls = 'status-out'; } else if (st === 'out') { badge = 'OUT'; cls = 'status-out'; } else if (st === 'low') { badge = 'LOW'; cls = 'status-low'; } else { badge = 'HIGH'; cls = 'status-high'; } return `<div class="recent-item" data-jump-page="${i.sourceTbody.replace('Body','').replace('veg','vegetables').replace('dry','drygoods')}"><div><strong>${esc(i.name)}</strong> <small>${esc(i.qty)} ${esc(i.unit)}${isUrgentCondition(i.condition) ? ' · ' + esc(i.condition) : ''}</small></div><span class="stock-status ${cls}">${badge}</span></div>`; }).join('');
+
+        document.querySelectorAll('[data-jump-page]').forEach(el => el.addEventListener('click', function() { switchToPage(this.getAttribute('data-jump-page')); }));
+        document.querySelectorAll('[data-cond-jump]').forEach(el => el.addEventListener('click', function() { jumpToConditionFilter(this.getAttribute('data-cond-jump')); }));
+    }
+
+    // RESULTS
+    function openResultsPage(type) {
+        lastResultsType = type;
+        const all = getAllItemsWithSource();
+        let filtered, title;
+        if (type === 'all') { filtered = all; title = 'All Items'; }
+        else if (type === 'low') { filtered = all.filter(i => getStockStatus(i) === 'low'); title = 'Low Stock'; }
+        else if (type === 'high') { filtered = all.filter(i => getStockStatus(i) === 'high'); title = 'High Stock'; }
+        else if (type === 'out') { filtered = all.filter(i => isOutOfStock(i)); title = 'Out of Stock'; }
+        else if (type === 'urgent' || type === 'bad-cond' || type === 'cond-danger') { filtered = all.filter(i => isUrgentCondition(i.condition)); title = 'Urgent / Over Ripe / Spoiled'; }
+        else if (type === 'cond-good') { filtered = all.filter(i => getConditionInfo(i.condition).cls === 'cond-good'); title = 'Fresh / Good'; }
+        else if (type === 'cond-warn') { filtered = all.filter(i => getConditionInfo(i.condition).cls === 'cond-warn'); title = 'Perishable / Ripe'; }
+        else if (type === 'cond-info') { filtered = all.filter(i => getConditionInfo(i.condition).cls === 'cond-info'); title = 'Dry / Storage'; }
+        else if (type === 'cond-neutral') { filtered = all.filter(i => getConditionInfo(i.condition).cls === 'cond-neutral'); title = 'Other'; }
+        else { filtered = all; title = 'Results'; }
+        document.getElementById('resultsTitle').textContent = title;
+        document.getElementById('resultsSub').textContent = `${filtered.length} item(s) found`;
+        renderTable(filtered, 'resultsBody', true);
+        renderCards(filtered, 'resultsCards', 'resultsBody', true);
+        currentPage = 'results';
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+        document.getElementById('page-results').classList.add('active-page');
+        renderStatusStrip();
+    }
+    function handleDashAction(action) {
+        if (action === 'all-skus') openResultsPage('all');
+        else if (action === 'low') openResultsPage('low');
+        else if (action === 'high') openResultsPage('high');
+        else if (action === 'out') openResultsPage('out');
+        else if (action === 'urgent') { switchToPage('urgent'); }
+    }
+    function jumpToConditionFilter(condKey) {
+        if (condKey === 'urgent' || condKey === 'danger') { switchToPage('urgent'); return; }
+        const map = { good: 'cond-good', warn: 'cond-warn', info: 'cond-info', neutral: 'cond-neutral' };
+        openResultsPage(map[condKey] || 'all');
+    }
+
+    // ALERT PANEL — excludes markdowns
+    function updateAlertBanner() {
+        const allItems = getAllItemsWithSource();
+        const alerts = allItems.filter(i => { const s = getStockStatus(i); return s === 'low' || s === 'high'; });
+        const lowCount = alerts.filter(i => getStockStatus(i) === 'low').length;
+        const highCount = alerts.filter(i => getStockStatus(i) === 'high').length;
+        const ssAlerts = document.getElementById('ssAlertsItem');
+        const ssAlertsText = document.getElementById('ssAlertsText');
+        const itemsEl = document.getElementById('alertItems');
+        itemsEl.innerHTML = '';
+        if (alerts.length === 0) {
+            ssAlerts.classList.add('hidden');
+            itemsEl.classList.remove('open');
+            return;
+        }
+        ssAlerts.classList.remove('hidden');
+        ssAlertsText.textContent = (lowCount > 0 ? `${lowCount} Low` : '') + (lowCount > 0 && highCount > 0 ? ' · ' : '') + (highCount > 0 ? `${highCount} High` : '');
+        ssAlerts.onclick = function() { itemsEl.classList.toggle('open'); };
+        alerts.forEach(item => {
+            const status = getStockStatus(item);
+            const chip = document.createElement('span');
+            chip.className = `a-chip ${status === 'high' ? 'high' : ''}`;
+            chip.innerHTML = `<i class="fas ${status === 'low' ? 'fa-arrow-down' : 'fa-arrow-up'}"></i> ${esc(item.name)} (${esc(item.sku)}) · ${esc(item.qty)} ${esc(item.unit)}`;
+            chip.addEventListener('click', () => { openEditModal(item.sku, item.sourceTbody, false); });
+            itemsEl.appendChild(chip);
+        });
+    }
+
+    // RENDER TABLE (compact 5-col)
+    function renderTable(data, tbodyId, showPageCol) {
+        const tbody = document.getElementById(tbodyId);
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        const colCount = showPageCol ? 6 : 5;
+        if (data.length === 0) { tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center; padding:2rem; color:#94a3b8;">No items found.</td></tr>`; return; }
+        const isMdPage = tbodyId === 'mdBody';
+        data.forEach(item => {
+            const srcTbody = item.sourceTbody || tbodyId;
+            const status = getStockStatus(item);
+            let statusClass = 'status-ok', statusText = 'OK', statusIcon = 'fa-check-circle';
+            if (status === 'out') { statusClass = 'status-out'; statusText = 'OUT'; statusIcon = 'fa-ban'; }
+            else if (status === 'low') { statusClass = 'status-low'; statusText = 'LOW'; statusIcon = 'fa-exclamation-triangle'; }
+            else if (status === 'high') { statusClass = 'status-high'; statusText = 'HIGH'; statusIcon = 'fa-arrow-up'; }
+            const condInfo = getConditionInfo(item.condition);
+            const skuAmtCode = `${item.sku}:${Number(item.qty) || 0}`;
+            const row = document.createElement('tr');
+            if (condInfo.rowCls === 'urgent-row') row.classList.add('urgent-row');
+            else if (condInfo.rowCls === 'cond-danger') row.classList.add('cond-danger');
+            else if (condInfo.rowCls === 'cond-warn') row.classList.add('cond-warn');
+            const tagCls = item.markdown ? 'page-tag markdown' : 'page-tag';
+            const itemPageTag = showPageCol && item.sourcePage ? `<td><span class="${tagCls}">${esc(item.sourcePage)}</span></td>` : '';
+            row.innerHTML = `
+                <td>
+                    <div class="item-cell">
+                        <div class="barcode-wrap" data-open-barcode="${esc(item.sku)}" data-barcode-type="sku"><svg class="barcode-svg" data-sku="${esc(item.sku)}"></svg></div>
+                        <div class="item-text">
+                            <div class="item-name" title="${esc(item.name)}">${esc(item.name)}</div>
+                            <div class="item-meta">
+                                <span class="sku-text">${esc(item.sku)}</span>
+                                ${item.plu && item.plu.trim() ? `<span class="plu-badge">PLU ${esc(item.plu)}</span>` : ''}
+                                <span>· ${esc(item.category)}</span>
+                            </div>
+                            <button class="sku-amt-btn" data-open-barcode="${esc(skuAmtCode)}" data-barcode-type="skuamt"><i class="fas fa-barcode"></i> SKU:Amt</button>
+                        </div>
+                    </div>
+                </td>
+                ${itemPageTag}
+                <td>
+                    <div class="stock-cell">
+                        <span class="qty-line">${esc(item.qty)} <small>${esc(item.unit)}</small></span>
+                        <span class="stock-status ${statusClass}"><i class="fas ${statusIcon}"></i> ${statusText}</span>
+                    </div>
+                </td>
+                <td>
+                    <div class="cond-cell">
+                        <span class="condition-badge ${condInfo.cls}"><i class="fas ${condInfo.icon}"></i> ${esc(item.condition)}</span>
+                        ${item.remark && item.remark.trim() ? `<span class="remark-text" title="${esc(item.remark)}"><i class="fas fa-comment"></i> ${esc(item.remark)}</span>` : ''}
+                    </div>
+                </td>
+                <td><span class="updated-text">${esc(item.updated)}</span></td>
+                <td>
+                    <div class="act-cell">
+                        <button class="action-btn edit-btn" data-sku="${esc(item.sku)}" data-page="${srcTbody}"><i class="fas fa-pen"></i> Edit</button>
+                        <button class="action-btn more-btn" data-sku="${esc(item.sku)}" data-page="${srcTbody}" data-md="${isMdPage ? '1' : '0'}"><i class="fas fa-ellipsis-h"></i></button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+        tbody.querySelectorAll('.barcode-svg').forEach(svg => { const sku = svg.getAttribute('data-sku'); if (sku) { try { JsBarcode(svg, sku, { format: 'CODE128', width: 1.4, height: 32, displayValue: false, margin: 2 }); } catch (e) {} } });
+        tbody.querySelectorAll('[data-open-barcode]').forEach(el => el.addEventListener('click', function(e) { e.stopPropagation(); const code = this.getAttribute('data-open-barcode'); const type = this.getAttribute('data-barcode-type'); if (type === 'skuamt') openBigBarcode(code, 'SKU : Amount', 'Scan to fill SKU and Qty'); else openBigBarcode(code, 'SKU Barcode', 'Scan to fill SKU'); }));
+        tbody.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', function(e) { e.stopPropagation(); openEditModal(this.getAttribute('data-sku'), this.getAttribute('data-page'), false); }));
+        tbody.querySelectorAll('.more-btn').forEach(btn => btn.addEventListener('click', function(e) { e.stopPropagation(); openPopover(this, this.getAttribute('data-sku'), this.getAttribute('data-page'), this.getAttribute('data-md') === '1'); }));
+    }
+
+    // RENDER CARDS (mobile)
+    function renderCards(data, cardsId, tbodyId, showPageCol) {
+        const wrap = document.getElementById(cardsId);
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        if (data.length === 0) { wrap.innerHTML = `<div style="text-align:center; padding:2rem; color:#94a3b8; background:white; border-radius:16px; border:1px solid #e7eef2;">No items found.</div>`; return; }
+        const isMdPage = tbodyId === 'mdBody';
+        data.forEach(item => {
+            const srcTbody = item.sourceTbody || tbodyId;
+            const status = getStockStatus(item);
+            let statusClass = 'status-ok', statusText = 'OK', statusIcon = 'fa-check-circle';
+            if (status === 'out') { statusClass = 'status-out'; statusText = 'OUT'; statusIcon = 'fa-ban'; }
+            else if (status === 'low') { statusClass = 'status-low'; statusText = 'LOW'; statusIcon = 'fa-exclamation-triangle'; }
+            else if (status === 'high') { statusClass = 'status-high'; statusText = 'HIGH'; statusIcon = 'fa-arrow-up'; }
+            const condInfo = getConditionInfo(item.condition);
+            const skuAmtCode = `${item.sku}:${Number(item.qty) || 0}`;
+            const card = document.createElement('div');
+            card.className = `item-card ${status}`;
+            if (condInfo.urgent) card.classList.add('urgent-card');
+            else if (condInfo.rowCls === 'cond-danger') card.classList.add('cond-danger-card');
+            else if (condInfo.rowCls === 'cond-warn') card.classList.add('cond-warn-card');
+            if (srcTbody === 'mdBody') card.classList.add('markdown-card', 'markdown-bg');
+            const tagCls = item.markdown ? 'page-tag markdown' : 'page-tag';
+            card.innerHTML = `
+                <div class="card-row1">
+                    <div>
+                        <div class="card-name">${esc(item.name)}</div>
+                        <div class="card-sub">${showPageCol && item.sourcePage ? `<span class="${tagCls}">${esc(item.sourcePage)}</span> · ` : ''}${esc(item.category)}${item.plu && item.plu.trim() ? ' · PLU ' + esc(item.plu) : ''}</div>
+                        <div class="card-sku-line"><div class="barcode-mini"></div>${esc(item.sku)}</div>
+                    </div>
+                    <span class="stock-status ${statusClass}"><i class="fas ${statusIcon}"></i> ${statusText}</span>
+                </div>
+                <div class="card-qty-row">
+                    <div class="card-qty">${esc(item.qty)} <small>${esc(item.unit)}</small></div>
+                    <span class="condition-badge ${condInfo.cls}"><i class="fas ${condInfo.icon}"></i> ${esc(item.condition)}</span>
+                </div>
+                ${item.remark && item.remark.trim() ? `<div style="font-size:.76rem; color:#64748b; margin-top:.45rem;"><i class="fas fa-comment"></i> ${esc(item.remark)}</div>` : ''}
+                <div style="font-size:.68rem; color:#94a3b8; margin-top:.35rem;"><i class="fas fa-clock"></i> ${esc(item.updated)}</div>
+                <div class="card-actions">
+                    <button class="card-barcode-btn" data-open-barcode="${esc(item.sku)}" data-barcode-type="sku">SKU</button>
+                    <button class="card-barcode-btn amt" data-open-barcode="${esc(skuAmtCode)}" data-barcode-type="skuamt">SKU:Amt</button>
+                    <button class="action-btn edit-btn" data-sku="${esc(item.sku)}" data-page="${srcTbody}"><i class="fas fa-pen"></i> Edit</button>
+                    <button class="action-btn more-btn" data-sku="${esc(item.sku)}" data-page="${srcTbody}" data-md="${isMdPage ? '1' : '0'}"><i class="fas fa-ellipsis-h"></i></button>
+                </div>
+            `;
+            wrap.appendChild(card);
+        });
+        wrap.querySelectorAll('[data-open-barcode]').forEach(btn => btn.addEventListener('click', function(e) { e.stopPropagation(); const code = this.getAttribute('data-open-barcode'); const type = this.getAttribute('data-barcode-type'); if (type === 'skuamt') openBigBarcode(code, 'SKU : Amount', 'Scan to fill SKU and Qty'); else openBigBarcode(code, 'SKU Barcode', 'Scan to fill SKU'); }));
+        wrap.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', function(e) { e.stopPropagation(); openEditModal(this.getAttribute('data-sku'), this.getAttribute('data-page'), false); }));
+        wrap.querySelectorAll('.more-btn').forEach(btn => btn.addEventListener('click', function(e) { e.stopPropagation(); openPopover(this, this.getAttribute('data-sku'), this.getAttribute('data-page'), this.getAttribute('data-md') === '1'); }));
+    }
+
+    // POPOVER MENU
+    const popoverMenu = document.getElementById('popoverMenu');
+    let popoverCtx = null;
+    function openPopover(anchorEl, sku, tbodyId, isMdPage) {
+        popoverCtx = { sku, tbodyId };
+        const copyBtn = document.getElementById('pmCopyMd');
+        const alertBtn = document.getElementById('pmAlert');
+        const isMarkdown = tbodyId === 'mdBody' || isMdPage;
+        if (isMarkdown) { copyBtn.style.display = 'none'; alertBtn.style.display = 'none'; }
+        else { copyBtn.style.display = 'flex'; alertBtn.style.display = 'flex'; }
+        popoverMenu.classList.add('open');
+        const r = anchorEl.getBoundingClientRect();
+        const mw = 195, mh = 150;
+        let left = r.right - mw;
+        let top = r.bottom + 6;
+        if (left < 8) left = 8;
+        if (top + mh > window.innerHeight - 8) top = r.top - mh - 6;
+        popoverMenu.style.left = left + 'px';
+        popoverMenu.style.top = top + 'px';
+    }
+    function closePopover() { popoverMenu.classList.remove('open'); popoverCtx = null; }
+    document.addEventListener('click', () => closePopover());
+    popoverMenu.addEventListener('click', e => e.stopPropagation());
+    document.getElementById('pmCopyMd').addEventListener('click', () => { if (popoverCtx) { const { sku, tbodyId } = popoverCtx; closePopover(); openMarkdownFromSource(sku, tbodyId); } });
+    document.getElementById('pmAlert').addEventListener('click', () => { if (popoverCtx) { const { sku, tbodyId } = popoverCtx; closePopover(); openAlertPrompt(sku, tbodyId); } });
+    document.getElementById('pmDelete').addEventListener('click', () => { if (popoverCtx) { const { sku, tbodyId } = popoverCtx; closePopover(); openDeleteModal(sku, tbodyId); } });
+
+    // DELETE
+    let deleteContext = null;
+    function openDeleteModal(sku, tbodyId) { const dataset = getDataset(tbodyId); if (!dataset) return; const item = dataset.find(i => i.sku === sku); if (!item) return; deleteContext = { sku, tbodyId, name: item.name }; document.getElementById('deleteModalText').innerHTML = `Delete <strong>${esc(item.name)}</strong> (${esc(item.sku)})?`; document.getElementById('deleteModal').classList.add('open'); }
+    function closeDeleteModal() { document.getElementById('deleteModal').classList.remove('open'); deleteContext = null; }
+    async function confirmDelete() { if (!deleteContext) return; const { sku, tbodyId, name } = deleteContext; const col = collectionNameFromTbody(tbodyId); if (!col) return; try { await deleteDoc(doc(db, col, sku)); closeDeleteModal(); showToast(`Deleted ${name}`, 'ok'); } catch (err) { alert('Failed: ' + err.message); } }
+
+    // ALERT QUICK ADJUST
+    async function openAlertPrompt(sku, tbodyId) {
+        const dataset = getDataset(tbodyId); if (!dataset) return;
+        const item = dataset.find(i => i.sku === sku); if (!item) return;
+        if (isMarkdownItem(item)) { alert('Markdowns do not use Min/Max.'); return; }
+        const newMin = prompt(`Min for ${item.name}`, item.min); if (newMin === null) return;
+        const newMax = prompt(`Max for ${item.name}`, item.max); if (newMax === null) return;
+        const minVal = Number(newMin), maxVal = Number(newMax);
+        if (!Number.isFinite(minVal) || !Number.isFinite(maxVal) || minVal < 0 || maxVal < 0 || minVal > maxVal) { alert('Invalid'); return; }
+        const col = collectionNameFromTbody(tbodyId);
+        try { await setDoc(doc(db, col, sku), { ...item, min: minVal, max: maxVal, updated: nowString() }); showToast('Alerts updated', 'ok'); }
+        catch (err) { alert('Failed: ' + err.message); }
+    }
+
+    // EDIT
+    let editContext = null;
+    function openEditModal(sku, tbodyId, focusSku = false) {
+        const dataset = getDataset(tbodyId); if (!dataset) return;
+        const item = dataset.find(i => i.sku === sku); if (!item) return;
+        editContext = { oldSku: sku, tbodyId };
+        showModalMsg('editModalMsg', '');
+        document.getElementById('editModalTitle').textContent = `Edit ${item.name}`;
+        document.getElementById('editSku').value = item.sku;
+        document.getElementById('editPlu').value = item.plu || '';
+        document.getElementById('editName').value = item.name;
+        document.getElementById('editQty').value = item.qty;
+        document.getElementById('editUnit').value = item.unit;
+        document.getElementById('editMin').value = item.min ?? '';
+        document.getElementById('editMax').value = item.max ?? '';
+        document.getElementById('editCondition').value = item.condition;
+        document.getElementById('editRemark').value = item.remark;
+        const mmRow = document.getElementById('editMinMaxRow');
+        if (tbodyId === 'mdBody' || isMarkdownItem(item)) mmRow.classList.add('minmax-row-hidden');
+        else mmRow.classList.remove('minmax-row-hidden');
+        populateModalCategorySelect('editCategorySelect', 'editNewCategoryBox', item.category || '');
+        renderBarcodePreview(item.sku, 'editBarcodePreview', 'editBarcodePreviewBox');
+        document.getElementById('editModal').classList.add('open');
+        setTimeout(() => { const target = focusSku ? document.getElementById('editSku') : document.getElementById('editName'); target.focus(); if (focusSku) target.select(); }, 50);
+    }
+    function closeEditModal() { document.getElementById('editModal').classList.remove('open'); editContext = null; }
+    async function saveEdit() {
+        if (!editContext) return;
+        const { oldSku, tbodyId } = editContext;
+        const dataset = getDataset(tbodyId), col = collectionNameFromTbody(tbodyId);
+        if (!dataset || !col) return;
+        const item = dataset.find(i => i.sku === oldSku); if (!item) return;
+        const newSku = document.getElementById('editSku').value.trim();
+        const plu = document.getElementById('editPlu').value.trim();
+        const name = document.getElementById('editName').value.trim();
+        const category = resolveCategoryFromModal('editCategorySelect', 'editCategoryNew').trim();
+        const qtyVal = Number(document.getElementById('editQty').value);
+        const unit = document.getElementById('editUnit').value;
+        const condition = document.getElementById('editCondition').value.trim() || item.condition;
+        const remark = document.getElementById('editRemark').value.trim();
+        const isMd = col === 'markdowns';
+        let minVal = item.min, maxVal = item.max;
+        if (!isMd) {
+            minVal = Number(document.getElementById('editMin').value);
+            maxVal = Number(document.getElementById('editMax').value);
+            if (!Number.isFinite(minVal) || minVal < 0) { showModalMsg('editModalMsg', 'Min must be 0 or more.'); return; }
+            if (!Number.isFinite(maxVal) || maxVal < 0) { showModalMsg('editModalMsg', 'Max must be 0 or more.'); return; }
+            if (minVal > maxVal) { showModalMsg('editModalMsg', 'Min must be ≤ Max.'); return; }
+        }
+        if (!newSku) { showModalMsg('editModalMsg', 'SKU required.'); return; }
+        if (!name) { showModalMsg('editModalMsg', 'Name required.'); return; }
+        if (!category) { showModalMsg('editModalMsg', 'Category required.'); return; }
+        if (!Number.isFinite(qtyVal) || qtyVal < 0) { showModalMsg('editModalMsg', 'Qty must be 0 or more.'); return; }
+        const skuChanged = newSku.toLowerCase() !== oldSku.toLowerCase();
+        if (skuChanged && skuExistsForTarget(newSku, col)) { showModalMsg('editModalMsg', `SKU "${newSku}" already exists in ${isMd ? 'Markdowns' : 'Fruits / Vegetables / Dry Goods'}.`); return; }
+        const updatedItem = { ...item, sku: newSku, plu, name, category, qty: qtyVal, unit, condition, remark, updated: nowString() };
+        if (isMd) { delete updatedItem.min; delete updatedItem.max; }
+        else { updatedItem.min = minVal; updatedItem.max = maxVal; }
+        try {
+            await setDoc(doc(db, col, newSku), updatedItem);
+            if (skuChanged) await deleteDoc(doc(db, col, oldSku));
+            closeEditModal(); showToast(`Updated ${name}`, 'ok');
+        } catch (err) { showModalMsg('editModalMsg', 'Save failed: ' + err.message); }
+    }
+
+    // ADD
+    let addPageContext = null;
+    function openAddModal(page) {
+        addPageContext = page;
+        const titles = { fruits: 'Add New Fruit', vegetables: 'Add New Vegetable', drygoods: 'Add New Dry Good', markdowns: 'Add New Markdown' };
+        document.getElementById('addModalTitle').textContent = titles[page] || 'Add New Item';
+        showModalMsg('addModalMsg', '');
+        document.getElementById('addSku').value = '';
+        document.getElementById('addPlu').value = '';
+        document.getElementById('addName').value = '';
+        document.getElementById('addQty').value = '0';
+        document.getElementById('addUnit').value = 'kg';
+        document.getElementById('addMin').value = '0';
+        document.getElementById('addMax').value = '0';
+        document.getElementById('addCondition').value = 'Fresh';
+        document.getElementById('addRemark').value = '';
+        const mmRow = document.getElementById('addMinMaxRow');
+        if (page === 'markdowns') mmRow.classList.add('minmax-row-hidden');
+        else mmRow.classList.remove('minmax-row-hidden');
+        renderBarcodePreview('', 'addBarcodePreview', 'addBarcodePreviewBox');
+        populateModalCategorySelect('addCategorySelect', 'addNewCategoryBox', '');
+        document.getElementById('addCategoryNew').value = '';
+        document.getElementById('addModal').classList.add('open');
+        setTimeout(() => document.getElementById('addSku').focus(), 50);
+    }
+    function openMarkdownFromSource(sku, sourceTbody) {
+        const dataset = getDataset(sourceTbody); if (!dataset) return;
+        const item = dataset.find(i => i.sku === sku); if (!item) return;
+        openAddModal('markdowns');
+        document.getElementById('addSku').value = item.sku || '';
+        document.getElementById('addPlu').value = item.plu || '';
+        document.getElementById('addName').value = item.name || '';
+        populateModalCategorySelect('addCategorySelect', 'addNewCategoryBox', item.category || '');
+        renderBarcodePreview(item.sku, 'addBarcodePreview', 'addBarcodePreviewBox');
+        document.getElementById('addModalTitle').textContent = 'Copy to Markdowns';
+        setTimeout(() => document.getElementById('addUnit').focus(), 50);
+    }
+    function closeAddModal() { document.getElementById('addModal').classList.remove('open'); addPageContext = null; }
+    async function saveNewItem() {
+        if (!addPageContext) return;
+        const tbodyId = getTbodyFromPage(addPageContext);
+        const col = collectionNameFromTbody(tbodyId);
+        if (!col) return;
+        const isMd = col === 'markdowns';
+        const sku = document.getElementById('addSku').value.trim();
+        const plu = document.getElementById('addPlu').value.trim();
+        const name = document.getElementById('addName').value.trim();
+        const category = resolveCategoryFromModal('addCategorySelect', 'addCategoryNew').trim();
+        const qty = Number(document.getElementById('addQty').value);
+        const unit = document.getElementById('addUnit').value;
+        const condition = document.getElementById('addCondition').value.trim() || 'Fresh';
+        const remark = document.getElementById('addRemark').value.trim();
+        let min, max;
+        if (!isMd) {
+            min = Number(document.getElementById('addMin').value);
+            max = Number(document.getElementById('addMax').value);
+            if (!Number.isFinite(min) || min < 0) { showModalMsg('addModalMsg', 'Min must be 0 or more.'); return; }
+            if (!Number.isFinite(max) || max < 0) { showModalMsg('addModalMsg', 'Max must be 0 or more.'); return; }
+            if (min > max) { showModalMsg('addModalMsg', 'Min must be ≤ Max.'); return; }
+        }
+        if (!sku) { showModalMsg('addModalMsg', 'SKU required.'); return; }
+        if (!name) { showModalMsg('addModalMsg', 'Name required.'); return; }
+        if (!category) { showModalMsg('addModalMsg', 'Category required.'); return; }
+        if (!Number.isFinite(qty) || qty < 0) { showModalMsg('addModalMsg', 'Qty must be 0 or more.'); return; }
+        if (skuExistsForTarget(sku, col)) { showModalMsg('addModalMsg', `SKU "${sku}" already exists in ${isMd ? 'Markdowns' : 'Fruits / Vegetables / Dry Goods'}.`); return; }
+        const newItem = { sku, plu, name, category, qty, unit, condition, remark, updated: nowString() };
+        if (!isMd) { newItem.min = min; newItem.max = max; }
+        try { await setDoc(doc(db, col, sku), newItem); closeAddModal(); showToast(`Added ${name}`, 'ok'); }
+        catch (err) { showModalMsg('addModalMsg', 'Failed: ' + err.message); }
+    }
+
+    // FILTERS + SHEET
+    function getFilteredData(dataArray, searchTerm, statusFilter, categoryFilter) {
+        const term = searchTerm.trim().toLowerCase();
+        return dataArray.filter(item => {
+            const matchesSearch = term === '' || (item.name || '').toLowerCase().includes(term) || (item.sku || '').toLowerCase().includes(term) || (item.plu || '').toLowerCase().includes(term);
+            let matchesStatus = true;
+            if (statusFilter !== 'all') matchesStatus = (getStockStatus(item) === statusFilter);
+            let matchesCategory = true;
+            if (categoryFilter && categoryFilter !== 'all') matchesCategory = ((item.category || '').trim().toLowerCase() === categoryFilter.trim().toLowerCase());
+            return matchesSearch && matchesStatus && matchesCategory;
+        });
+    }
+    function applyFilters(page) {
+        const sPrefix = getSearchPrefix(page);
+        const tbodyId = getTbodyFromPage(page);
+        const cardsId = getCardsFromPage(page);
+        if (!sPrefix || !tbodyId || !cardsId) return;
+        const dataset = getDataset(tbodyId);
+        const fs = filterState[page] || { status: 'all', category: 'all' };
+        const f = getFilteredData(dataset, document.getElementById(sPrefix).value, fs.status, fs.category);
+        renderTable(f, tbodyId, false);
+        renderCards(f, cardsId, tbodyId, false);
+        updateAlertBanner(); renderDashboard(); renderUrgentTabBadge();
+        if (currentPage === 'urgent') renderUrgentPage();
+        if (currentPage === 'results') openResultsPage(lastResultsType);
+        renderStatusStrip();
+        updateFilterBadge(page);
+    }
+    function updateFilterBadge(page) {
+        const btn = document.querySelector(`.filter-open-btn[data-filter-page="${page}"]`);
+        if (!btn) return;
+        const fs = filterState[page];
+        let count = 0;
+        if (fs.status !== 'all') count++;
+        if (fs.category !== 'all') count++;
+        const badge = btn.querySelector('.badge');
+        if (badge) badge.textContent = count;
+        btn.classList.toggle('has-filter', count > 0);
+    }
+    function openFilterSheet(page) {
+        activeFilterPage = page;
+        const fs = filterState[page];
+        document.querySelectorAll('#sheetStatusRow .pill-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-status') === fs.status));
+        const tbodyId = getTbodyFromPage(page);
+        const data = getDataset(tbodyId) || [];
+        const cats = [...new Set(data.map(i => (i.category || '').trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+        const catRow = document.getElementById('sheetCategoryRow');
+        catRow.innerHTML = `<button class="pill-btn ${fs.category === 'all' ? 'active' : ''}" data-cat="all">All</button>` + cats.map(c => `<button class="pill-btn ${fs.category.toLowerCase() === c.toLowerCase() ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+        catRow.querySelectorAll('.pill-btn').forEach(b => b.addEventListener('click', () => {
+            catRow.querySelectorAll('.pill-btn').forEach(x => x.classList.remove('active'));
+            b.classList.add('active');
+        }));
+        document.getElementById('filterSheetBg').classList.add('open');
+    }
+    function closeFilterSheet() { document.getElementById('filterSheetBg').classList.remove('open'); activeFilterPage = null; }
+    document.getElementById('filterSheetClose').addEventListener('click', closeFilterSheet);
+    document.getElementById('filterSheetBg').addEventListener('click', function(e) { if (e.target === this) closeFilterSheet(); });
+    document.querySelectorAll('#sheetStatusRow .pill-btn').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('#sheetStatusRow .pill-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+    }));
+    document.getElementById('sheetApplyBtn').addEventListener('click', () => {
+        if (!activeFilterPage) return;
+        const statusBtn = document.querySelector('#sheetStatusRow .pill-btn.active');
+        const catBtn = document.querySelector('#sheetCategoryRow .pill-btn.active');
+        filterState[activeFilterPage] = {
+            status: statusBtn ? statusBtn.getAttribute('data-status') : 'all',
+            category: catBtn ? catBtn.getAttribute('data-cat') : 'all'
+        };
+        applyFilters(activeFilterPage);
+        closeFilterSheet();
+    });
+    document.getElementById('sheetClearBtn').addEventListener('click', () => {
+        if (!activeFilterPage) return;
+        filterState[activeFilterPage] = { status: 'all', category: 'all' };
+        applyFilters(activeFilterPage);
+        closeFilterSheet();
+    });
+
+    let toastTimeout;
+    function showToast(msg, type = 'ok') {
+        const toast = document.getElementById('toast');
+        toast.className = 'toast-message';
+        if (type === 'warn') toast.classList.add('warn'); else if (type === 'danger') toast.classList.add('danger');
+        document.getElementById('toastMsg').textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // FIRESTORE LISTENERS
+    let listenersStarted = false;
+    function startFirestoreListeners() {
+        if (listenersStarted) return; listenersStarted = true;
+        onSnapshot(collection(db, 'fruits'), snap => { fruitsData = snap.docs.map(d => ({ ...d.data(), sku: d.id })); applyFilters('fruits'); }, err => console.error(err));
+        onSnapshot(collection(db, 'vegetables'), snap => { vegData = snap.docs.map(d => ({ ...d.data(), sku: d.id })); applyFilters('vegetables'); }, err => console.error(err));
+        onSnapshot(collection(db, 'drygoods'), snap => { dryData = snap.docs.map(d => ({ ...d.data(), sku: d.id })); applyFilters('drygoods'); }, err => console.error(err));
+        onSnapshot(collection(db, 'markdowns'), snap => { mdData = snap.docs.map(d => ({ ...d.data(), sku: d.id })); applyFilters('markdowns'); }, err => console.error(err));
+        onSnapshot(doc(db, 'settings', 'lastCheck'), snap => { if (snap.exists()) { const d = snap.data(); stockCheck = { status: d.status || 'none', startedAt: d.startedAt || '', startedBy: d.startedBy || '', finishedAt: d.finishedAt || '', finishedBy: d.finishedBy || '' }; } else stockCheck = { status: 'none', startedAt: '', startedBy: '', finishedAt: '', finishedBy: '' }; renderStatusStrip(); }, err => console.error(err));
+    }
+
+    function initApp() {
+        document.getElementById('searchFruits').addEventListener('input', () => { toggleClearBtn('searchFruits'); applyFilters('fruits'); });
+        document.getElementById('searchVeg').addEventListener('input', () => { toggleClearBtn('searchVeg'); applyFilters('vegetables'); });
+        document.getElementById('searchDry').addEventListener('input', () => { toggleClearBtn('searchDry'); applyFilters('drygoods'); });
+        document.getElementById('searchMd').addEventListener('input', () => { toggleClearBtn('searchMd'); applyFilters('markdowns'); });
+        document.querySelectorAll('.search-clear-btn').forEach(btn => btn.addEventListener('click', function() {
+            const id = this.getAttribute('data-clear-target');
+            const input = document.getElementById(id);
+            input.value = '';
+            toggleClearBtn(id);
+            const page = id === 'searchFruits' ? 'fruits' : id === 'searchVeg' ? 'vegetables' : id === 'searchDry' ? 'drygoods' : 'markdowns';
+            applyFilters(page);
+            input.focus();
+        }));
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', function() { switchToPage(this.getAttribute('data-page')); }));
+        document.querySelectorAll('.add-btn').forEach(btn => btn.addEventListener('click', function() { openAddModal(this.getAttribute('data-page')); }));
+        document.querySelectorAll('.filter-open-btn').forEach(btn => btn.addEventListener('click', function() { openFilterSheet(this.getAttribute('data-filter-page')); }));
+        document.getElementById('addSku').addEventListener('input', function() { renderBarcodePreview(this.value, 'addBarcodePreview', 'addBarcodePreviewBox'); });
+        document.getElementById('editSku').addEventListener('input', function() { renderBarcodePreview(this.value, 'editBarcodePreview', 'editBarcodePreviewBox'); });
+        wireCategorySelect('addCategorySelect', 'addNewCategoryBox', 'addCategoryNew');
+        wireCategorySelect('editCategorySelect', 'editNewCategoryBox', 'editCategoryNew');
+        document.querySelectorAll('[data-scan-target]').forEach(btn => btn.addEventListener('click', function(e) { e.preventDefault(); startScanner(this.getAttribute('data-scan-target')); }));
+        document.getElementById('scanCloseBtn').addEventListener('click', stopScanner);
+        document.getElementById('scanModal').addEventListener('click', function(e) { if (e.target === this) stopScanner(); });
+        document.getElementById('scanTorchBtn').addEventListener('click', async () => {
+            if (!html5QrCode || !scannerRunning) return;
+            try {
+                const btn = document.getElementById('scanTorchBtn');
+                if (typeof html5QrCode.getRunningTrackCapabilities !== 'function') return;
+                const caps = html5QrCode.getRunningTrackCapabilities();
+                if (!caps || !('torch' in caps)) { btn.disabled = true; return; }
+                torchOn = !torchOn;
+                await html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+                btn.classList.toggle('on', torchOn);
+            } catch (e) { document.getElementById('scanTorchBtn').disabled = true; }
+        });
+        document.getElementById('barcodeModalClose').addEventListener('click', () => { document.getElementById('barcodeModal').classList.remove('open'); });
+        document.getElementById('barcodeModal').addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+        document.getElementById('checkActionBtn').addEventListener('click', handleCheckAction);
+        document.getElementById('checkConfirmCloseBtn').addEventListener('click', closeCheckConfirm);
+        document.getElementById('checkConfirmCancelBtn').addEventListener('click', closeCheckConfirm);
+        document.getElementById('checkConfirmStartBtn').addEventListener('click', startCheckAfterConfirm);
+        document.getElementById('checkConfirmModal').addEventListener('click', function(e) { if (e.target === this) closeCheckConfirm(); });
+        document.getElementById('resultsBackBtn').addEventListener('click', () => switchToPage('dashboard'));
+        document.getElementById('openGuideBtn').addEventListener('click', () => { document.getElementById('guideModal').classList.add('open'); });
+        document.getElementById('guideCloseBtn').addEventListener('click', () => { document.getElementById('guideModal').classList.remove('open'); });
+        document.getElementById('guideModal').addEventListener('click', function(e) { if (e.target === this) this.classList.remove('open'); });
+        document.getElementById('modalCloseBtn').addEventListener('click', closeEditModal);
+        document.getElementById('modalCancelBtn').addEventListener('click', closeEditModal);
+        document.getElementById('modalSaveBtn').addEventListener('click', saveEdit);
+        document.getElementById('editModal').addEventListener('click', function(e) { if (e.target === this) closeEditModal(); });
+        document.getElementById('addModalCloseBtn').addEventListener('click', closeAddModal);
+        document.getElementById('addCancelBtn').addEventListener('click', closeAddModal);
+        document.getElementById('addSaveBtn').addEventListener('click', saveNewItem);
+        document.getElementById('addModal').addEventListener('click', function(e) { if (e.target === this) closeAddModal(); });
+        document.getElementById('deleteModalCloseBtn').addEventListener('click', closeDeleteModal);
+        document.getElementById('deleteCancelBtn').addEventListener('click', closeDeleteModal);
+        document.getElementById('deleteConfirmBtn').addEventListener('click', confirmDelete);
+        document.getElementById('deleteModal').addEventListener('click', function(e) { if (e.target === this) closeDeleteModal(); });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (document.getElementById('scanModal').classList.contains('open')) { stopScanner(); return; }
+                if (document.getElementById('checkConfirmModal').classList.contains('open')) { closeCheckConfirm(); return; }
+                if (document.getElementById('filterSheetBg').classList.contains('open')) { closeFilterSheet(); return; }
+                closePopover();
+                document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+            }
+        });
+        startFirestoreListeners();
+    }
+
+    const loginScreen = document.getElementById('loginScreen'), mainApp = document.getElementById('mainApp'), loginBtn = document.getElementById('loginBtn'), logoutBtn = document.getElementById('logoutBtn'), emailField = document.getElementById('email'), passwordField = document.getElementById('password'), loginError = document.getElementById('loginError'), userEmailSpan = document.getElementById('userEmail');
+    let appInited = false;
+    function showApp(user) { loginScreen.style.display = 'none'; mainApp.style.display = 'flex'; currentUserEmail = user.email || 'user'; userEmailSpan.textContent = currentUserEmail; if (!appInited) { initApp(); appInited = true; } renderStatusStrip(); renderDashboard(); renderUrgentTabBadge(); }
+    function showLogin() { loginScreen.style.display = 'flex'; mainApp.style.display = 'none'; }
+    loginBtn.addEventListener('click', async () => {
+        loginError.textContent = '';
+        const email = emailField.value.trim(), password = passwordField.value;
+        if (!email || !password) { loginError.textContent = 'Enter email and password.'; return; }
+        loginBtn.disabled = true; loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
+        try { await signInWithEmailAndPassword(auth, email, password); }
+        catch (err) { loginError.textContent = (err.code || 'error') + ' — ' + (err.message || 'Login failed'); }
+        finally { loginBtn.disabled = false; loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Log in'; }
+    });
+    passwordField.addEventListener('keypress', e => { if (e.key === 'Enter') loginBtn.click(); });
+    logoutBtn.addEventListener('click', () => signOut(auth));
+    onAuthStateChanged(auth, user => { if (user) showApp(user); else showLogin(); });
+    loginScreen.style.display = 'flex'; mainApp.style.display = 'none';
+</script>
+</body>
+</html>
